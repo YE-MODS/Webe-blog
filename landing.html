@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%234361ee'/%3E%3C/svg%3E">
+<title>قالب بلوجر — سريع، عربي، وجاهز</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --primary: #4361ee;
+        --primary-dark: #3a4fd8;
+        --ink: #141c28;
+        --body: #4a5566;
+        --muted: #7d8a9c;
+        --line: #e5eaf2;
+        --bg: #ffffff;
+        --soft: #f5f8fd;
+        --ok: #0f8a5f;
+        --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+        font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+        color: var(--ink); background: var(--bg); line-height: 1.75;
+        -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 18px; }
+    .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        border: 0; border-radius: 11px; padding: 13px 22px; font: inherit; font-weight: 700;
+        cursor: pointer; background: var(--primary); color: #fff; transition: transform .15s, background .2s;
+    }
+    .btn:hover { background: var(--primary-dark); }
+    .btn:active { transform: translateY(1px); }
+    .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+    .btn.ghost:hover { background: var(--soft); }
+    .btn.wide { width: 100%; }
+
+    /* ---------- nav ---------- */
+    header.nav {
+        position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.92);
+        backdrop-filter: saturate(180%) blur(10px); border-bottom: 1px solid var(--line);
+    }
+    .nav-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 62px; }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 16.5px; }
+    .brand .mark {
+        width: 30px; height: 30px; border-radius: 9px; flex: none;
+        background: linear-gradient(135deg, #4361ee, #2f2fa8);
+        display: inline-flex; align-items: center; justify-content: center; color: #fff;
+    }
+    .nav-links { display: none; gap: 22px; font-size: 15px; color: var(--body); font-weight: 500; }
+    .nav-links a:hover { color: var(--primary); }
+    .nav .btn { padding: 8px 13px; font-size: 13.5px; border-radius: 9px; }
+
+    /* ---------- hero ---------- */
+    .hero {
+        position: relative; overflow: hidden;
+        background:
+            radial-gradient(120% 90% at 100% 0%, #eaf0ff 0%, rgba(234,240,255,0) 55%),
+            radial-gradient(90% 70% at 0% 0%, #f2f7ff 0%, rgba(242,247,255,0) 60%),
+            #fff;
+        padding: 34px 0 10px;
+    }
+    .eyebrow {
+        display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700;
+        color: var(--primary); background: #eef2ff; border: 1px solid #dfe6ff;
+        padding: 6px 12px; border-radius: 999px; margin-bottom: 16px;
+    }
+    .hero h1 { font-size: 27px; line-height: 1.4; font-weight: 800; letter-spacing: -.2px; }
+    .hero h1 em { font-style: normal; color: var(--primary); }
+    .hero p.lead { color: var(--body); font-size: 16px; margin-top: 12px; max-width: 560px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .trust { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; color: var(--muted); font-size: 13.5px; }
+    .trust span { display: inline-flex; align-items: center; gap: 6px; }
+    .trust svg { color: var(--ok); flex: none; }
+
+    /* ---------- browser mock ---------- */
+    .shot { margin: 26px auto 0; max-width: 560px; }
+    .frame {
+        border-radius: 14px; overflow: hidden; background: #fff;
+        border: 1px solid #dde4ef; box-shadow: 0 22px 50px rgba(22, 36, 68, .13);
+    }
+    .frame .bar { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: #f1f4fa; border-bottom: 1px solid #e3e9f3; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #cfd8e6; }
+    .dot.r { background: #ffb3ae; } .dot.y { background: #ffd79a; } .dot.g { background: #a9e2bd; }
+    .addr { margin-inline-start: 8px; font-size: 11px; color: #93a0b4; background: #fff; border: 1px solid #e6ebf4; border-radius: 6px; padding: 2px 10px; direction: ltr; }
+
+    .shot { position: relative; }
+    .shot .frame img { display: block; width: 100%; height: auto; }
+    .shot .fade {
+        position: absolute; left: 1px; right: 1px; bottom: 1px; height: 64px; pointer-events: none;
+        background: linear-gradient(to bottom, rgba(255,255,255,0), #fff 85%);
+        border-radius: 0 0 13px 13px;
+    }
+    .shot-mobile { max-width: 340px; }
+    .shot-mobile .frame img { max-height: 470px; object-fit: cover; object-position: top center; }
+    .mock { padding: 0; background: #fff; }
+    .mock .m-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #eef2f8; }
+    .mock .m-logo { font-weight: 800; font-size: 13px; }
+    .mock .m-links { display: flex; gap: 8px; }
+    .mock .m-links i { display: block; width: 22px; height: 6px; border-radius: 3px; background: #e6ecf6; }
+    .mock .m-hero { padding: 16px 14px 6px; }
+    .mock .m-kicker { width: 64px; height: 7px; border-radius: 4px; background: #dbe4f6; margin-bottom: 8px; }
+    .mock .m-title { width: 78%; height: 13px; border-radius: 5px; background: #d5dceb; margin-bottom: 7px; }
+    .mock .m-title.short { width: 52%; }
+    .mock .m-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding: 12px 14px 16px; }
+    .mock .m-card { border: 1px solid #eef2f8; border-radius: 9px; overflow: hidden; }
+    .mock .m-img { height: 46px; background: linear-gradient(135deg, #dfe8fb, #eef3fd); }
+    .mock .m-img.b { background: linear-gradient(135deg, #e6f4ee, #f1faf6); }
+    .mock .m-body { padding: 7px 8px 9px; }
+    .mock .m-line { height: 6px; border-radius: 3px; background: #e9eef7; margin-bottom: 5px; }
+    .mock .m-line.s { width: 60%; }
+
+    /* ---------- strips ---------- */
+    .badges { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 28px 0 4px; }
+    .badge {
+        background: #fff; border: 1px solid var(--line); border-radius: 12px;
+        padding: 12px 13px; display: flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 500; color: var(--body);
+    }
+    .badge svg { color: var(--primary); flex: none; }
+
+    section { padding: 44px 0; scroll-margin-top: 74px; }
+    section.soft { background: var(--soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .sec-head { text-align: center; max-width: 620px; margin: 0 auto 26px; }
+    .sec-head h2 { font-size: 23px; font-weight: 800; }
+    .sec-head p { color: var(--body); font-size: 15px; margin-top: 8px; }
+
+    /* ---------- features ---------- */
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .feat { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+    .feat .ico {
+        width: 38px; height: 38px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center;
+        background: #eef2ff; color: var(--primary); margin-bottom: 11px;
+    }
+    .feat h3 { font-size: 15.5px; margin-bottom: 5px; }
+    .feat p { font-size: 14px; color: var(--body); }
+
+    /* ---------- previews ---------- */
+    .previews { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .prev { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .prev .cap { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px; font-size: 13.5px; font-weight: 700; border-bottom: 1px solid #eef2f8; }
+    .prev .cap span.tag { font-weight: 500; font-size: 12px; color: var(--muted); }
+    .prev .shot-box { height: 340px; overflow: hidden; background: #f3f6fb; }
+    .prev .shot-box img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+
+    /* ---------- compare ---------- */
+    .compare { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+    .compare table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+    .compare th, .compare td { padding: 12px 12px; text-align: right; border-bottom: 1px solid #eef2f8; font-size: 14px; }
+    .compare thead th { background: #f7f9fe; font-size: 13.5px; color: var(--muted); font-weight: 700; }
+    .compare thead th.pro { color: var(--primary); background: #eef2ff; }
+    .compare td:not(:first-child), .compare th:not(:first-child) { text-align: center; width: 24%; }
+    .compare tbody tr:last-child td { border-bottom: 0; }
+    .yes { color: var(--ok); font-weight: 700; }
+    .no { color: #b6c0cf; }
+
+    /* ---------- price ---------- */
+    .price-card {
+        background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 24px;
+        box-shadow: 0 18px 44px rgba(22, 36, 68, .08); max-width: 460px; margin: 0 auto; text-align: center;
+    }
+    .price-card .amount { font-size: 44px; font-weight: 800; line-height: 1; margin: 6px 0 4px; }
+    .price-card .amount small { font-size: 16px; font-weight: 500; color: var(--muted); }
+    .price-card .note { color: var(--muted); font-size: 13.5px; margin-bottom: 18px; }
+    .price-card ul { list-style: none; text-align: right; margin: 18px 0 20px; display: grid; gap: 9px; font-size: 14.5px; color: var(--body); }
+    .price-card li { display: flex; gap: 8px; align-items: flex-start; }
+    .price-card li svg { color: var(--ok); flex: none; margin-top: 5px; }
+    .price-foot { text-align: center; color: var(--muted); font-size: 13px; margin-top: 12px; }
+
+    /* ---------- faq ---------- */
+    .faq { display: grid; gap: 10px; max-width: 720px; margin: 0 auto; }
+    details { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+    details[open] { border-color: #cdd8f5; }
+    summary { cursor: pointer; font-weight: 700; font-size: 15px; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: '+'; color: var(--primary); font-weight: 700; font-size: 20px; line-height: 1; }
+    details[open] summary::after { content: '−'; }
+    details p { color: var(--body); font-size: 14.5px; margin-top: 10px; }
+
+    /* ---------- footer ---------- */
+    footer { background: #0f1724; color: #c6d0de; padding: 32px 0 26px; }
+    footer .cols { display: grid; gap: 22px; }
+    footer h4 { color: #fff; font-size: 14px; margin-bottom: 10px; }
+    footer ul { list-style: none; display: grid; gap: 7px; font-size: 13.5px; }
+    footer a:hover { color: #fff; }
+    footer .about { font-size: 13.5px; color: #9fadc0; max-width: 380px; }
+    footer .base { border-top: 1px solid #1e2836; margin-top: 24px; padding-top: 16px; font-size: 12.5px; color: #7d8ba0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+
+    @media (min-width: 720px) {
+        .nav-links { display: flex; }
+        .hero { padding: 56px 0 20px; }
+        .hero h1 { font-size: 44px; }
+        .hero p.lead { font-size: 17.5px; }
+        .badges { grid-template-columns: repeat(4, 1fr); }
+        .hero { text-align: center; }
+        .hero p.lead { margin-inline: auto; }
+        .cta-row, .trust { justify-content: center; }
+        .shot, .shot-mobile { max-width: 760px; margin-inline: auto; }
+        .prev .shot-box { height: 300px; }
+        .shot-mobile .frame img { max-height: none; }
+        .grid { grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .previews { grid-template-columns: repeat(3, 1fr); }
+        .sec-head h2 { font-size: 28px; }
+        section { padding: 62px 0; }
+        footer .cols { grid-template-columns: 1.4fr 1fr 1fr; }
+    }
+</style>
+</head>
+<body>
+
+<header class="nav">
+    <div class="wrap nav-in">
+        <a class="brand" href="index.html">
+            <span class="mark"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6.5c0 5 3.4 9.3 8 10.5 4.6-1.2 8-5.5 8-10.5V5l-8-3z"/></svg></span>
+            قوالب بلوجر
+        </a>
+        <nav class="nav-links">
+            <a href="#features">المزايا</a>
+            <a href="#preview">المعاينة</a>
+            <a href="#compare">المقارنة</a>
+            <a href="#price">السعر</a>
+            <a href="#faq">الأسئلة</a>
+        </nav>
+        <a class="btn" href="index.html">اشتري وفعّل</a>
+    </div>
+</header>
+
+<section class="hero">
+    <div class="wrap">
+        <span class="eyebrow">قالب بلوجر · نسخة ١.٠</span>
+        <h1>قالب بلوجر <em>خفيف وسريع</em><br>يفتح من غير ما يتعلّق</h1>
+        <p class="lead">
+            قالب عربي RTL متوافق مع الموبايل ومحركات البحث، من غير ملفات زيادة ولا سكربتات تقيلة.
+            جرّبه مجاني على مدونتك، وفعّل النسخة المدفوعة لما تحب في دقيقة واحدة.
+        </p>
+        <div class="cta-row">
+            <a class="btn" href="index.html">اشتري القالب</a>
+            <a class="btn ghost" href="#preview">معاينة القالب</a>
+        </div>
+        <div class="trust">
+            <span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> تفعيل فوري بحساب جوجل</span>
+            <span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> الترخيص لمدونة واحدة</span>
+            <span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg> تحديثات مجانية</span>
+        </div>
+
+        <div class="shot shot-mobile">
+            <div class="frame">
+                <div class="bar"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i><span class="addr">yourblog.blogspot.com</span></div>
+                <picture>
+                    <source media="(min-width: 720px)" srcset="assets/home-desktop.webp">
+                    <img src="assets/home-mobile.webp" width="780" height="1688" alt="صفحة المدونة بالقالب على الموبايل" fetchpriority="high" decoding="async">
+                </picture>
+            </div>
+            <div class="fade"></div>
+        </div>
+
+        <div class="badges">
+            <div class="badge"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg> بدون مكتبات خارجية</div>
+            <div class="badge"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg> متوافق مع الموبايل</div>
+            <div class="badge"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg> جاهز لمحركات البحث</div>
+            <div class="badge"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8h9a3 3 0 0 1 0 6H5"/></svg> عربي RTL بالكامل</div>
+        </div>
+    </div>
+</section>
+
+<section id="features">
+    <div class="wrap">
+        <div class="sec-head">
+            <h2>أهم اللي في القالب</h2>
+            <p>كل حاجة محتاجها مدونة عادية، من غير تعقيد ومن غير أكواد تلفّ وتدور.</p>
+        </div>
+        <div class="grid">
+            <div class="feat">
+                <div class="ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></div>
+                <h3>سرعة من أول تحميل</h3>
+                <p>ملف قالب واحد، بدون jQuery ولا سكربتات إضافية. الصفحة بتفتح قبل ما الزائر يفكر يخرج.</p>
+            </div>
+            <div class="feat">
+                <div class="ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h10M4 17h13"/></svg></div>
+                <h3>عربي ومظبوط</h3>
+                <p>اتجاه RTL وخطوط عربية واضحة ومسافات مريحة للقراءة على الموبايل.</p>
+            </div>
+            <div class="feat">
+                <div class="ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></div>
+                <h3>مساحات إعلانية جاهزة</h3>
+                <p>أماكن محددة للإعلانات فوق المقال وجوّه وفي الشريط الجانبي، من غير ما تكسر الشكل.</p>
+            </div>
+            <div class="feat">
+                <div class="ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></div>
+                <h3>تخصيص من بلوجر نفسه</h3>
+                <p>الألوان والخطوط والعنوان من صفحة Customize، من غير ما تفتح كود القالب.</p>
+            </div>
+            <div class="feat">
+                <div class="ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div>
+                <h3>وضع ليلي</h3>
+                <p>زرار واحد بيحوّل المدونة لوضع ليلي مريح للعين، وبيعيش مع الزائر بين الصفحات.</p>
+            </div>
+            <div class="feat">
+                <div class="ico"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 0-3 6.2V22l3-1.5V18a8 8 0 0 0 0-6z"/></svg></div>
+                <h3>دعم وتحديثات</h3>
+                <p>تحديثات مجانية للقالب، ودعم فني للمشترين على أي مشكلة تطلع بعد التركيب.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="preview" class="soft">
+    <div class="wrap">
+        <div class="sec-head">
+            <h2>شوفه قبل ما تشتري</h2>
+            <p>دي صور حقيقية من القالب شغّال: الرئيسية على الموبايل، صفحة المقال، والنسخة الكبيرة.</p>
+        </div>
+        <div class="previews">
+            <div class="prev">
+                <div class="cap">الرئيسية على الموبايل <span class="tag">390px</span></div>
+                <div class="shot-box"><img src="assets/home-mobile.webp" width="780" height="1688" alt="الرئيسية على الموبايل" loading="lazy" decoding="async"></div>
+            </div>
+            <div class="prev">
+                <div class="cap">صفحة المقال <span class="tag">390px</span></div>
+                <div class="shot-box"><img src="assets/post-mobile.webp" width="780" height="1688" alt="صفحة المقال على الموبايل" loading="lazy" decoding="async"></div>
+            </div>
+            <div class="prev">
+                <div class="cap">النسخة الكبيرة <span class="tag">سطح المكتب</span></div>
+                <div class="shot-box"><img src="assets/home-desktop.webp" width="1440" height="1012" alt="الرئيسية على سطح المكتب" loading="lazy" decoding="async"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="compare">
+    <div class="wrap">
+        <div class="sec-head">
+            <h2>المجاني والمدفوع</h2>
+            <p>ابدأ بالمجاني، وارقّي لما تحتاج. الفرق واضح من غير ما تقرا كتير.</p>
+        </div>
+        <div class="compare">
+            <table>
+                <thead>
+                    <tr><th>الميزة</th><th>المجاني</th><th class="pro">المدفوع</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>التصميم الأساسي والصفحات</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+                    <tr><td>عربي RTL + موبايل</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+                    <tr><td>الوضع الليلي</td><td class="yes">✓</td><td class="yes">✓</td></tr>
+                    <tr><td>مساحات إعلانية</td><td>٢</td><td class="yes">غير محدودة</td></tr>
+                    <tr><td>ألوان وخطوط قابلة للتخصيص</td><td>٣</td><td class="yes">كل الحقول</td></tr>
+                    <tr><td>صفحات جاهزة (اتصل بنا، سياسة، أسئلة)</td><td>٣</td><td class="yes">٨</td></tr>
+                    <tr><td>شعار «مدعوم بـ» في الفوتر</td><td class="no">ظاهر</td><td class="yes">مخفي</td></tr>
+                    <tr><td>دعم فني وتحديثات</td><td class="no">—</td><td class="yes">✓</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section id="price" class="soft">
+    <div class="wrap">
+        <div class="sec-head">
+            <h2>سعر واحد، مدونة واحدة</h2>
+            <p>بتدفع مرة واحدة. الترخيص بيتقفل على المدونة اللي تختارها، ومش بيتحوّل لمدونة تانية لوحدها.</p>
+        </div>
+        <div class="price-card">
+            <div class="note" style="margin:0">النسخة المدفوعة</div>
+            <div class="amount"><span dir="ltr">5$</span></div>
+            <div class="note">لتفعيل مدونة واحدة · دفعة واحدة، بدون اشتراك شهري</div>
+            <ul>
+                <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> كل مزايا النسخة المدفوعة على مدونة واحدة</li>
+                <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> التفعيل بحساب جوجل في أقل من دقيقة</li>
+                <li><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M20 6 9 17l-5-5"/></svg> تحديثات مجانية ودعم فني</li>
+            </ul>
+            <a class="btn wide" href="index.html">اشتري وفعّل المدونة</a>
+            <div class="price-foot">عندك أكتر من مدونة؟ كل مدونة ترخيص لوحدها، والباقي بيفضل على المجاني.</div>
+        </div>
+    </div>
+</section>
+
+<section id="faq">
+    <div class="wrap">
+        <div class="sec-head">
+            <h2>أسئلة بتتكرر</h2>
+            <p>لو سؤالك مش هنا، كلّمنا وهنرد عليك.</p>
+        </div>
+        <div class="faq">
+            <details open>
+                <summary>الترخيص بيتقفل على أكتر من مدونة؟</summary>
+                <p>لأ. الترخيص بيتقفل على مدونة واحدة بالظبط، اللي بتختارها وقت التفعيل.</p>
+            </details>
+            <details>
+                <summary>عندي أكتر من مدونة على نفس حساب جوجل، أعمل إيه؟</summary>
+                <p>بتختار مدونة واحدة تتفعل، وأي مدونة تانية على نفس الحساب بتفضل على النسخة المجانية. لو عايزها مدفوعة، بتاخد ترخيص تاني لنفس المدونة.</p>
+            </details>
+            <details>
+                <summary>إزاي بيتفعل القالب؟</summary>
+                <p>بتدخل بحساب جوجل، النظام بيقرا مدوناتك من بلوجر، بتختار مدونة، والتفعيل بيتم على طول. مفيش أكواد بتتكتب ولا آي دي بتنسخه بإيدك.</p>
+            </details>
+            <details>
+                <summary>بيشتغل مع أدسنس؟</summary>
+                <p>أيوه، وفيه مساحات محددة للإعلانات. النسخة المدفوعة بتفتح مساحات أكتر من غير ما تكسر الشكل.</p>
+            </details>
+            <details>
+                <summary>لو مسحت المدونة أو غيّرتها؟</summary>
+                <p>كلّم الدعم وهنساعدك تنقل الترخيص لمدونتك الجديدة.</p>
+            </details>
+        </div>
+    </div>
+</section>
+
+<footer>
+    <div class="wrap">
+        <div class="cols">
+            <div>
+                <div class="brand" style="color:#fff;margin-bottom:10px">
+                    <span class="mark"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6.5c0 5 3.4 9.3 8 10.5 4.6-1.2 8-5.5 8-10.5V5l-8-3z"/></svg></span>
+                    قوالب بلوجر
+                </div>
+                <p class="about">قالب بلوجر عربي سريع ومتوافق مع الموبايل ومحركات البحث، بتفعيل مربوط بالمدونة.</p>
+            </div>
+            <div>
+                <h4>روابط</h4>
+                <ul>
+                    <li><a href="#features">المزايا</a></li>
+                    <li><a href="#preview">المعاينة</a></li>
+                    <li><a href="#compare">المقارنة</a></li>
+                    <li><a href="#price">السعر</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>الحساب</h4>
+                <ul>
+                    <li><a href="index.html">تفعيل القالب</a></li>
+                    <li><a href="#faq">الأسئلة الشائعة</a></li>
+                    <li><a href="mailto:youssef3brahim@gmail.com">تواصل معنا</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="base">
+            <span>جميع الحقوق محفوظة © 2026</span>
+            <span>مدعوم بـ قوالب بلوجر</span>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

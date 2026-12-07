@@ -1,0 +1,61 @@
+rules_version = '2';
+
+// قواعد Firestore لمشروع web-blog-t
+// انشرها من Firebase Console > Firestore Database > Rules، أو firebase deploy --only firestore:rules
+//
+// الفكرة:
+//  - الترخيص مستنده = رقم المدونة (blogId). مدونة واحدة = ترخيص واحد، مهما كان الحساب.
+//  - الحساب الواحد ممكن يكون له أكتر من ترخيص (مدونة لكل ترخيص)، ومفيش ترخيص بيفتح مدونة تانية.
+//  - القالب (زائر المدونة) بيقرا مستند واحد بس عشان يعرف الخطة، ومش قادر يسحب القائمة.
+//  - الإيميل مش محفوظ في مستند الترخيص العام، عشان رقم المدونة معروف لأي حد. الإيميل في licenseContacts وقراءته للأدمن بس.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /licenses/{blogId} {
+
+      // القالب: قراءة مستند واحد بس. لو مش موجود = النسخة المجانية.
+      allow get: if true;
+
+      // سحب قائمة كل التراخيص للأدمن بس.
+      allow list: if isAdmin();
+
+      // تفعيل مدونة: مستخدم مسجل بجوجل، والترخيص بيتكتب على اسمه هو.
+      allow create: if isSignedIn()
+        && request.resource.data.blogId == blogId
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.plan == 'trial'
+        && request.resource.data.status == 'active'
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt.toMillis() > request.time.toMillis()
+        && request.resource.data.expiresAt.toMillis() <= request.time.toMillis() + 40 * 24 * 60 * 60 * 1000;
+
+      // الترقية والتمديد والإيقاف: الأدمن بس. العميل مش قادر يعدل ترخيصه بنفسه.
+      allow update, delete: if isAdmin();
+    }
+
+    // إيميل العميل مربوط بنفس رقم المدونة، ومقروء للأدمن بس.
+    match /licenseContacts/{blogId} {
+      allow read: if isAdmin();
+      allow create: if isSignedIn()
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.owner == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    // أي حاجة تانية مقفولة.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'youssef3brahim@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+  }
+}
