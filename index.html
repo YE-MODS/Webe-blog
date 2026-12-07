@@ -199,10 +199,27 @@
     </section>
 </div>
 
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script>
+// لو الموديول مشتغلش (الملف اتفتح من file:// أو gstatic محجوب) نوضح السبب بدل صفحة ميتة.
+setTimeout(function () {
+    if (window.__webeBooted) return;
+    var box = document.getElementById('alert');
+    if (!box) return;
+    box.textContent = 'الصفحة مش اشتغلت. لو بتفتح الملف من جهازك (file://) لازم ترفعه على GitHub Pages أو تشغّله من سيرفر محلي، ولو على النت اتأكد إن gstatic.com مش محجوب.';
+    box.className = 'alert show bad';
+}, 4000);
+</script>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+import {
+    getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult,
+    signOut, signInWithEmailAndPassword, GoogleAuthProvider
+} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+import {
+    getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc,
+    query, orderBy, limit, writeBatch, serverTimestamp, Timestamp
+} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
 (function () {
     'use strict';
 
@@ -224,38 +241,26 @@
         measurementId: "G-78MQGS8583"
     };
 
-    firebase.initializeApp(firebaseConfig);
-    var auth = firebase.auth();
-
-    // ===== Firestore على قاعدة بيانات بالاسم (webbloog) =====
-    // الـ compat SDK مش بيدعم غير القاعدة الافتراضية، فبنفتح اتصال منفصل بالـ SDK المودرن بنفس الاسم.
+    // ====== تطبيق Firebase واحد ======
+    // الـ auth والـ Firestore لازم يكونوا على نفس الـ app instance،
+    // وإلا الطلبات بتوصل للسيرفر من غير request.auth وقواعد الأمان بترفضها.
+    var app = initializeApp(firebaseConfig);
+    var auth = getAuth(app);
     var DB_ID = 'webbloog';
+    var fsdb = getFirestore(app, DB_ID);
 
     function serverTs() { return { __ts: true }; }
     function fromDate(d) { return { __date: d.getTime() }; }
 
-    var dbReady = Promise.all([
-        import('https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js'),
-        import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js')
-    ]).then(function (mods) {
-        var appMod = mods[0], fsMod = mods[1];
-        var app = appMod.getApps().filter(function (a) { return a.name === 'dbapp'; })[0]
-            || appMod.initializeApp(firebaseConfig, 'dbapp');
-        return { m: fsMod, fs: fsMod.getFirestore(app, DB_ID) };
-    });
-    dbReady.catch(function (e) {
-        console.error('[firestore] تعذر الاتصال بقاعدة البيانات:', e);
-    });
-
-    function prepValue(v, m) {
+    function prepValue(v) {
         if (!v || typeof v !== 'object') return v;
-        if (v.__ts === true) return m.serverTimestamp();
-        if (typeof v.__date === 'number') return m.Timestamp.fromDate(new Date(v.__date));
+        if (v.__ts === true) return serverTimestamp();
+        if (typeof v.__date === 'number') return Timestamp.fromDate(new Date(v.__date));
         return v;
     }
-    function prepData(obj, m) {
+    function prepData(obj) {
         var out = {};
-        Object.keys(obj).forEach(function (k) { out[k] = prepValue(obj[k], m); });
+        Object.keys(obj).forEach(function (k) { out[k] = prepValue(obj[k]); });
         return out;
     }
 
@@ -264,21 +269,15 @@
             id: id,
             __col: name,
             get: function () {
-                return dbReady.then(function (x) {
-                    return x.m.getDoc(x.m.doc(x.fs, name, id)).then(function (snap) {
-                        return { id: snap.id, exists: snap.exists(), data: function () { return snap.data(); }, ref: ref };
-                    });
+                return getDoc(doc(fsdb, name, id)).then(function (snap) {
+                    return { id: snap.id, exists: snap.exists(), data: function () { return snap.data(); }, ref: ref };
                 });
             },
             set: function (v, opts) {
-                return dbReady.then(function (x) {
-                    return x.m.setDoc(x.m.doc(x.fs, name, id), prepData(v, x.m), opts || {});
-                });
+                return setDoc(doc(fsdb, name, id), prepData(v), opts || {});
             },
             update: function (patch) {
-                return dbReady.then(function (x) {
-                    return x.m.updateDoc(x.m.doc(x.fs, name, id), prepData(patch, x.m));
-                });
+                return updateDoc(doc(fsdb, name, id), prepData(patch));
             }
         };
         return ref;
@@ -289,21 +288,19 @@
             orderBy: function (field, dir) { return wrapQuery(name, { order: field, dir: dir || 'asc' }); },
             limit: function (n) { return wrapQuery(name, { order: opts.order, dir: opts.dir, max: n }); },
             get: function () {
-                return dbReady.then(function (x) {
-                    var base = x.m.collection(x.fs, name);
-                    var parts = [];
-                    if (opts.order) parts.push(x.m.orderBy(opts.order, opts.dir || 'asc'));
-                    if (opts.max) parts.push(x.m.limit(opts.max));
-                    var q = parts.length ? x.m.query.apply(null, [base].concat(parts)) : base;
-                    return x.m.getDocs(q).then(function (snap) {
-                        var docs = snap.docs.map(function (d) { return { id: d.id, data: function () { return d.data(); } }; });
-                        return {
-                            size: docs.length,
-                            empty: docs.length === 0,
-                            docs: docs,
-                            forEach: function (cb) { docs.forEach(cb); }
-                        };
-                    });
+                var base = collection(fsdb, name);
+                var parts = [];
+                if (opts.order) parts.push(orderBy(opts.order, opts.dir || 'asc'));
+                if (opts.max) parts.push(limit(opts.max));
+                var q = parts.length ? query.apply(null, [base].concat(parts)) : base;
+                return getDocs(q).then(function (snap) {
+                    var docs = snap.docs.map(function (d) { return { id: d.id, data: function () { return d.data(); } }; });
+                    return {
+                        size: docs.length,
+                        empty: docs.length === 0,
+                        docs: docs,
+                        forEach: function (cb) { docs.forEach(cb); }
+                    };
                 });
             }
         };
@@ -322,15 +319,13 @@
                     set: function (ref, v, opts) { ops.push({ t: 'set', ref: ref, v: v, o: opts || {} }); return this; },
                     update: function (ref, patch) { ops.push({ t: 'update', ref: ref, p: patch }); return this; },
                     commit: function () {
-                        return dbReady.then(function (x) {
-                            var b = x.m.writeBatch(x.fs);
-                            ops.forEach(function (o) {
-                                var r = x.m.doc(x.fs, o.ref.__col, o.ref.id);
-                                if (o.t === 'set') b.set(r, prepData(o.v, x.m), o.o);
-                                else b.update(r, prepData(o.p, x.m));
-                            });
-                            return b.commit();
+                        var b = writeBatch(fsdb);
+                        ops.forEach(function (o) {
+                            var r = doc(fsdb, o.ref.__col, o.ref.id);
+                            if (o.t === 'set') b.set(r, prepData(o.v), o.o);
+                            else b.update(r, prepData(o.p));
                         });
+                        return b.commit();
                     }
                 };
             }
@@ -380,7 +375,7 @@
 
     // ====== الدخول ======
     function googleProvider() {
-        var p = new firebase.auth.GoogleAuthProvider();
+        var p = new GoogleAuthProvider();
         p.addScope(CFG.bloggerScope);
         p.setCustomParameters({ prompt: 'select_account' });
         return p;
@@ -394,12 +389,12 @@
         quiet();
         var btn = $('googleBtn');
         btn.disabled = true;
-        auth.signInWithPopup(googleProvider()).then(function (res) {
+        signInWithPopup(auth, googleProvider()).then(function (res) {
             rememberToken(res);
         }).catch(function (err) {
             var code = err && err.code;
             if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/cancelled-popup-request') {
-                return auth.signInWithRedirect(googleProvider());
+                return signInWithRedirect(auth, googleProvider());
             }
             if (code === 'auth/unauthorized-domain') {
                 say('الدومين ده مش مسموح في إعدادات Firebase. ضيف ye-mods.github.io في Authorized domains.', 'bad');
@@ -421,7 +416,7 @@
         var btn = $('loginBtn');
         btn.disabled = true;
         btn.textContent = 'جاري الدخول...';
-        auth.signInWithEmailAndPassword(email, pw).catch(function (err) {
+        signInWithEmailAndPassword(auth, email, pw).catch(function (err) {
             var m = {
                 'auth/invalid-email': 'بريد إلكتروني غير صالح',
                 'auth/user-not-found': 'مفيش حساب بالإيميل ده',
@@ -444,7 +439,7 @@
     $('togglePw').addEventListener('click', function () { $('pwBox').classList.toggle('hidden'); });
     $('signOutBtn').addEventListener('click', function () {
         S.token = null; S.blogs = []; S.licenses = []; S.selected = '';
-        auth.signOut();
+        signOut(auth);
     });
     $('reloadBlogsBtn').addEventListener('click', function () { loadBlogs(true); });
     $('activateBtn').addEventListener('click', activateSelected);
@@ -607,7 +602,7 @@
         $('customerPane').classList.add('hidden');
         var contacts = {};
         Promise.all([
-            db.collection(LICENSES).orderBy('activatedAt', 'desc').limit(300).get(),
+            db.collection(LICENSES).limit(300).get(),
             db.collection(CONTACTS).get().catch(function () { return null; })
         ]).then(function (res) {
             var snap = res[0];
@@ -620,6 +615,11 @@
                 var left = daysLeft(d.expiresAt);
                 if (d.status === 'active' && (left === null || left > 0)) active++;
                 rows.push(d);
+            });
+            rows.sort(function (a, b) {
+                var am = a.activatedAt && typeof a.activatedAt.toMillis === 'function' ? a.activatedAt.toMillis() : 0;
+                var bm = b.activatedAt && typeof b.activatedAt.toMillis === 'function' ? b.activatedAt.toMillis() : 0;
+                return bm - am;
             });
             $('statTotal').textContent = rows.length;
             $('statActive').textContent = active;
@@ -748,7 +748,7 @@
         }
     }
 
-    auth.onAuthStateChanged(function (user) {
+    onAuthStateChanged(auth, function (user) {
         S.user = user;
         if (user) {
             quiet();
@@ -762,9 +762,10 @@
         }
     });
 
-    auth.getRedirectResult().then(function (res) { rememberToken(res); }).catch(function () {});
+    getRedirectResult(auth).then(function (res) { rememberToken(res); }).catch(function () {});
 
     render();
+    window.__webeBooted = true;
 })();
 </script>
 </body>
