@@ -59,8 +59,6 @@
     .blog:hover { border-color: #c3cfe6; }
     .blog.sel { border-color: var(--primary); background: #f5f7ff; }
     .blog input { accent-color: var(--primary); width: 17px; height: 17px; flex: none; }
-    button.blog { width: 100%; background: #fff; font-family: inherit; font-size: 15px; color: inherit; text-align: right; }
-    button.blog:hover { background: #f7f9ff; }
     .blog .nm { font-weight: 500; }
     .blog .ur { color: var(--muted); font-size: 13px; direction: ltr; text-align: right; word-break: break-all; }
     .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 500; }
@@ -125,7 +123,7 @@
     <!-- تسجيل الدخول -->
     <section class="card" id="authCard">
         <h1>فعّل قالبك في دقيقة</h1>
-        <p class="hint">سجّل دخول بأي إيميل، والصق لينك مدونتك على بلوجر. الترخيص بيرتبط بالمدونة نفسها مش بالحساب، ومش محتاج أي صلاحية على بلوجر.</p>
+        <p class="hint">سجّل دخول بأي إيميل، والصق لينك مدونتك على بلوجر. الترخيص بيرتبط بالمدونة نفسها مش بالحساب.</p>
         <div class="row">
             <button class="btn google" id="googleBtn" type="button">
                 <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.3 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.5z"/><path fill="#FBBC05" d="M10.4 28.7A14.6 14.6 0 0 1 9.6 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.6-5.9l-7.6-5.9c-2.1 1.4-4.8 2.4-8 2.4-6.4 0-11.7-3.8-13.6-9.1l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
@@ -169,10 +167,8 @@
                 </div>
                 <div class="row">
                     <button class="btn" id="detectBtn" type="button">تحقق من المدونة</button>
-                    <button class="btn ghost small" id="reloadBlogsBtn" type="button">مدوناتي على بلوجر</button>
                 </div>
                 <div id="blogBox"></div>
-                <div id="blogsBox"></div>
                 <div class="row" style="margin-top:14px">
                     <button class="btn" id="activateBtn" type="button" disabled>فعّل المدونة دي</button>
                 </div>
@@ -256,8 +252,7 @@ import {
     // ====== الإعدادات ======
     var CFG = {
         adminEmail: 'youssef3brahim@gmail.com',
-        siteUrl: 'https://ye-mods.github.io/Webe-blog/',
-        bloggerScope: 'https://www.googleapis.com/auth/blogger'
+        siteUrl: 'https://ye-mods.github.io/Webe-blog/'
     };
     var firebaseConfig = {
         apiKey: "AIzaSyAoBcL5z3mDf9_LJqneAKAku9Vvx2KRRBQ",
@@ -373,7 +368,7 @@ import {
     var SNIPPET = "<script>\n//<![CDATA[\n/* ===== ترخيص قالب بلوجر =====\n   1) الصق البلوك ده قبل قفل وسم </body> في القالب.\n   2) في الهيد ضيف:  <meta name=\"blogger-blog-id\" content=\"<data:blog.blogId/>\"/>\n   3) النتيجة:\n        window.BLOGGER_LICENSE = { active: true|false, plan: 'pro'|'free', blogId, checked }\n        وسم data-license-plan على <html>، وحدث blogger-license على window.\n        window.BloggerLicense.ready  (Promise بيتحل في أقل من ١.٨ ثانية دايمًا)\n   4) مفيش أي مكتبة خارجية، الطلب واحد بس (قراءة مستند واحد).\n*/\n(function () {\n    'use strict';\n\n    var CFG = {\n        apiKey: \"AIzaSyAoBcL5z3mDf9_LJqneAKAku9Vvx2KRRBQ\",\n        projectId: \"web-blog-t\",\n        collection: \"licenses\",\n        database: \"webbloog\",\n        timeoutMs: 1800\n    };\n\n    function readBlogId() {\n        var m = document.querySelector('meta[name=\"blogger-blog-id\"]');\n        var v = m && String(m.content || '').trim();\n        return v || '';\n    }\n\n    function endpoint(blogId) {\n        return 'https://firestore.googleapis.com/v1/projects/' + CFG.projectId +\n            '/databases/' + CFG.database + '/documents/' + CFG.collection + '/' + encodeURIComponent(blogId) +\n            '?mask.fieldPaths=status&mask.fieldPaths=expiresAt&key=' + CFG.apiKey;\n    }\n\n    function publish(active, blogId, checked) {\n        var info = { active: !!active, plan: active ? 'pro' : 'free', blogId: blogId, checked: !!checked };\n        window.BLOGGER_LICENSE = info;\n        document.documentElement.setAttribute('data-license-plan', info.plan);\n        try { window.dispatchEvent(new CustomEvent('blogger-license', { detail: info })); } catch (e) {}\n        return info;\n    }\n\n    function readDoc(body) {\n        var f = body && body.fields;\n        if (!f) return false;\n        var status = f.status && f.status.stringValue;\n        if (status !== 'active') return false;\n        var exp = f.expiresAt && f.expiresAt.timestampValue;\n        if (exp) {\n            var ms = Date.parse(exp);\n            if (!isNaN(ms) && ms <= Date.now()) return false;\n        }\n        return true;\n    }\n\n    var ready = (function () {\n        var blogId = readBlogId();\n        if (!blogId) {\n            console.error('[ترخيص القالب] وسم blogger-blog-id ناقص في الهيد.');\n            return Promise.resolve(publish(false, '', false));\n        }\n\n        var done = false;\n        return new Promise(function (resolve) {\n            var ctrl = typeof AbortController === 'function' ? new AbortController() : null;\n            var timer = setTimeout(function () {\n                if (done) return;\n                done = true;\n                if (ctrl) { try { ctrl.abort(); } catch (e) {} }\n                resolve(publish(false, blogId, false));\n            }, CFG.timeoutMs);\n\n            fetch(endpoint(blogId), ctrl ? { signal: ctrl.signal } : {})\n                .then(function (res) {\n                    if (!res.ok) return null;\n                    return res.json();\n                })\n                .then(function (body) {\n                    if (done) return;\n                    done = true;\n                    clearTimeout(timer);\n                    resolve(publish(readDoc(body), blogId, true));\n                })\n                .catch(function () {\n                    if (done) return;\n                    done = true;\n                    clearTimeout(timer);\n                    resolve(publish(false, blogId, false));\n                });\n        });\n    })();\n\n    window.BloggerLicense = { ready: ready, get: function () { return window.BLOGGER_LICENSE || null; } };\n})();\n//]]>\n<\/script>";
 
     // ====== الحالة ======
-    var S = { user: null, token: null, blogs: [], blogsState: 'idle', blogsError: '', blogRef: null, blogState: 'idle', blogMsg: '', selected: '', licenses: [], licState: 'idle', adminRows: [], allowed: null, allowRows: [], confirmDel: '', confirmLicDel: '', busy: false };
+    var S = { user: null, token: null, blogRef: null, blogState: 'idle', blogMsg: '', selected: '', licenses: [], licState: 'idle', adminRows: [], allowed: null, allowRows: [], confirmDel: '', confirmLicDel: '', busy: false };
 
     // ====== عناصر ======
     function $(id) { return document.getElementById(id); }
@@ -412,14 +407,6 @@ import {
     function googleProvider() {
         // دخول عادي من غير أي صلاحية على بلوجر: التفعيل مش محتاجها، والمراجعة عليها بتقفل التطبيق على مستخدمين جداد.
         var p = new GoogleAuthProvider();
-        p.setCustomParameters({ prompt: 'select_account' });
-        return p;
-    }
-
-    // بتتطلب بس لو الأدمن/العميل دوس «مدوناتي على بلوجر» بنفسه. الفشل هنا مش بيمنع التفعيل.
-    function bloggerProvider() {
-        var p = new GoogleAuthProvider();
-        p.addScope(CFG.bloggerScope);
         p.setCustomParameters({ prompt: 'select_account' });
         return p;
     }
@@ -527,13 +514,11 @@ import {
     $('password').addEventListener('keydown', function (e) { if (e.key === 'Enter') emailSignIn(); });
     $('togglePw').addEventListener('click', function () { $('pwBox').classList.toggle('hidden'); });
     $('signOutBtn').addEventListener('click', function () {
-        S.token = null; S.blogs = []; S.licenses = []; S.selected = ''; S.blogRef = null; S.blogState = 'idle'; S.blogMsg = ''; S.blogsState = 'idle';
+        S.token = null; S.licenses = []; S.selected = ''; S.blogRef = null; S.blogState = 'idle'; S.blogMsg = '';
         var bi = $('blogInput'); if (bi) bi.value = '';
         var bb = $('blogBox'); if (bb) bb.innerHTML = '';
-        var lb = $('blogsBox'); if (lb) lb.innerHTML = '';
         signOut(auth);
     });
-    $('reloadBlogsBtn').addEventListener('click', loadBlogsOptional);
     $('detectBtn').addEventListener('click', detectBlog);
     $('blogInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') detectBlog(); });
     $('activateBtn').addEventListener('click', activateSelected);
@@ -654,63 +639,6 @@ import {
     // للتشخيص من الكونسول بس: window.__webeBlog.parse('...') / .resolve('...')
     window.__webeBlog = { parse: parseBlogRef, resolve: resolveBlogId };
 
-    // ====== قايمة بلوجر: اختيارية تمامًا، التفعيل مش بيعتمد عليها ======
-    function requestBloggerToken() {
-        return signInWithPopup(auth, bloggerProvider()).then(function (res) {
-            if (res && res.credential && res.credential.accessToken) { S.token = res.credential.accessToken; return S.token; }
-            return '';
-        }).catch(function () { return ''; });
-    }
-
-    function loadBlogsOptional() {
-        quiet();
-        if (S.blogsState === 'loading') return;
-        S.blogsState = 'loading'; S.blogsError = '';
-        renderBlogs();
-        var tok = S.token ? Promise.resolve(S.token) : requestBloggerToken();
-        tok.then(function (t) {
-            if (!t) throw { kind: 'denied' };
-            return fetch('https://www.googleapis.com/blogger/v3/users/self/blogs?maxResults=50', { headers: { Authorization: 'Bearer ' + t } });
-        }).then(function (r) {
-            if (r.status === 401 || r.status === 403) throw { kind: 'denied' };
-            if (!r.ok) throw { kind: 'http' };
-            return r.json();
-        }).then(function (data) {
-            S.blogs = (data && data.items ? data.items : []).map(function (b) {
-                return { id: String(b.id), name: b.name || 'مدونة', url: b.url || '' };
-            });
-            S.blogsState = 'ready';
-            renderBlogs();
-        }).catch(function () {
-            S.blogsState = 'error';
-            S.blogsError = 'قايمة بلوجر مش متاحة دلوقتي. الصق لينك المدونة فوق وكمّل عادي، مش محتاجها.';
-            renderBlogs();
-        });
-    }
-
-    function renderBlogs() {
-        var box = $('blogsBox');
-        if (!box) return;
-        if (S.blogsState === 'idle') { box.innerHTML = ''; return; }
-        if (S.blogsState === 'loading') { box.innerHTML = '<p class="muted" style="margin-top:12px"><span class="spin"></span> بنجيب مدوناتك من بلوجر...</p>'; return; }
-        if (S.blogsState === 'error') { box.innerHTML = '<p class="muted" style="margin-top:12px">' + esc(S.blogsError) + '</p>'; return; }
-        if (!S.blogs.length) { box.innerHTML = '<p class="muted" style="margin-top:12px">مفيش مدونات على الحساب ده.</p>'; return; }
-        box.innerHTML = '<p class="muted" style="margin-top:12px">دوس على مدونة تملأ الخانة اللي فوق:</p>';
-        S.blogs.forEach(function (b) {
-            var row = document.createElement('button');
-            row.type = 'button';
-            row.className = 'blog';
-            row.innerHTML = '<div><div class="nm">' + esc(b.name) + '</div><div class="ur">' + esc(b.url || b.id) + '</div></div>';
-            row.addEventListener('click', function () {
-                var inp = $('blogInput');
-                if (inp) inp.value = b.url || b.id;
-                S.blogState = 'ready'; S.blogMsg = '';
-                setBlogRef({ id: b.id, url: b.url || '', name: b.name || '', need: false });
-            });
-            box.appendChild(row);
-        });
-    }
-
     function activateSelected() {
         var blog = S.blogRef;
         if (!blog || !blog.id) { say('الصق لينك المدونة ودوس «تحقق من المدونة» الأول', 'bad'); return; }
@@ -720,48 +648,53 @@ import {
         var btn = $('activateBtn');
         btn.disabled = true;
         btn.textContent = 'جاري التفعيل...';
-        var ref = db.collection(LICENSES).doc(blog.id);
+        var blogId = blog.id;
+        var ref = db.collection(LICENSES).doc(blogId);
         var ownerRef = db.collection(OWNERS).doc(S.user.uid);
+        var me = S.user;
+        var wroteLic = false;
         ref.get().then(function (snap) {
             if (snap.exists) {
-                var d = snap.data() || {};
-                if (d.owner === S.user.uid) throw { msg: 'المدونة دي متفعّلة بالفعل على حسابك.' };
-                throw { msg: 'المدونة دي عليها ترخيص لحساب تاني. لو دي مدونتك، كلّم الدعم.' };
+                throw { msg: 'المدونة دي عليها ترخيص بالفعل. لو دي مدونتك ولسه مش شغالة، كلّم الدعم.' };
             }
             return ownerRef.get();
         }).then(function (snap) {
             if (snap.exists) {
                 var d = snap.data() || {};
-                if (d.blogId && d.blogId !== blog.id) {
-                    throw { msg: 'عندك ترخيص دائم على مدونة «' + (d.blogName || d.blogId) + '» بالفعل. الترخيص الواحد لمدونة واحدة — كلّم صاحب الخدمة لو عايز تنقله.' };
-                }
+                if (d.blogId === blogId) throw { msg: 'المدونة دي متفعّلة بالفعل على حسابك.' };
+                if (d.blogId) throw { msg: 'عندك ترخيص دائم على مدونة «' + (d.blogName || d.blogId) + '» بالفعل. الترخيص الواحد لمدونة واحدة — كلّم صاحب الخدمة لو عايز تنقله.' };
             }
-            var batch = db.batch();
-            batch.set(ref, {
-                blogId: blog.id,
+            return ref.set({
+                blogId: blogId,
                 blogName: blog.name || '',
                 blogUrl: blog.url || '',
-                owner: S.user.uid,
                 plan: 'pro',
                 status: 'active',
                 activatedAt: serverTs()
             });
-            batch.set(ownerRef, {
-                blogId: blog.id,
+        }).then(function () {
+            wroteLic = true;
+            return ownerRef.set({
+                blogId: blogId,
                 blogName: blog.name || '',
-                email: S.user.email || '',
+                email: me.email || '',
                 createdAt: serverTs()
             });
-            batch.set(db.collection(CONTACTS).doc(blog.id), {
-                email: S.user.email || '',
-                owner: S.user.uid
+        }).then(function () {
+            return db.collection(CONTACTS).doc(blogId).set({
+                email: me.email || '',
+                owner: me.uid
             });
-            return batch.commit();
         }).then(function () {
             say('تم تفعيل المدونة. الترخيص دائم، وكل التحديثات الجاية مجانية.', 'ok');
             loadLicense();
-            if (isAdmin(S.user)) loadAdmin();
+            if (isAdmin(me)) loadAdmin();
         }).catch(function (err) {
+            if (wroteLic) {
+                say('اتعمل الترخيص للمدونة، بس تسجيل بيانات الحساب محتاج مراجعة. كلّم صاحب الخدمة.', 'warn');
+                loadLicense();
+                return;
+            }
             if (err && err.code === 'permission-denied') {
                 say('الصلاحيات رفضت التفعيل: يا إما إيميلك مش في قايمة العملاء المصرح لهم، يا إما عندك ترخيص بالفعل. كلّم صاحب الخدمة.', 'bad');
                 S.allowed = false;
@@ -1030,8 +963,13 @@ import {
         var batch = db.batch();
         batch.del(db.collection(LICENSES).doc(d.id));
         batch.del(db.collection(CONTACTS).doc(d.id));
-        if (d.owner) batch.del(db.collection(OWNERS).doc(d.owner));
-        batch.commit().then(function () {
+        db.collection(OWNERS).limit(500).get().then(function (snap) {
+            snap.forEach(function (m) {
+                var v = m.data() || {};
+                if (v.blogId === d.id) batch.del(db.collection(OWNERS).doc(m.id));
+            });
+            return batch.commit();
+        }).then(function () {
             say('اتحذف ترخيص ' + (d.blogName || d.id) + ' — العميل يقدر يفعّل مدونة تانية.', 'ok');
             loadAdmin();
         }).catch(function (err) { say('تعذر الحذف: ' + errText(err), 'bad'); });
@@ -1075,7 +1013,6 @@ import {
         } else {
             $('adminPane').classList.add('hidden');
             $('customerPane').classList.remove('hidden');
-            renderBlogs();
             renderLicense();
         }
     }
@@ -1091,7 +1028,7 @@ import {
             if (isAdmin(user)) { loadAdmin(); }
             else { checkAllowed(); }
         } else {
-            S.blogs = []; S.licenses = []; S.selected = ''; S.blogsState = 'idle'; S.licState = 'idle';
+            S.licenses = []; S.selected = ''; S.licState = 'idle';
             render();
         }
     });
