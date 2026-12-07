@@ -140,6 +140,17 @@
 
     <!-- تطبيق المستخدم -->
     <section id="appView" class="hidden">
+        <div class="card hidden" id="verifyCard">
+            <h2>إيميل الحساب لسه مش متأكد</h2>
+            <p class="hint">انت مسجل دخول بـ <bdi id="vEmail" dir="ltr"></bdi> بكلمة مرور، والإيميل ده ما اتأكدش. قواعد الحماية بتسمح بس للحسابات اللي إيميلها متأكد، عشان كده مفيش حاجة شغالة قبل التأكيد.</p>
+            <p class="hint" id="vAdminHint" style="display:none">حساب الأدمن لازم يتأكد الأول: أبعت رسالة التأكيد وافتح اللينك اللي فيها، وبعدها اضغط «تحققت». ولو حسابك على جوجل، تقدر تدخل بجوجل بدل كلمة المرور.</p>
+            <div class="row" style="margin-top:6px">
+                <button class="btn" id="vSendBtn" type="button">ابعتلي رسالة تأكيد</button>
+                <button class="btn ghost" id="vCheckBtn" type="button">تحققت</button>
+                <button class="btn ghost small" id="vGoogleBtn" type="button">ادخل بجوجل بدل كلمة المرور</button>
+            </div>
+            <p class="muted" id="vMsg" style="margin-top:10px"></p>
+        </div>
         <div id="customerPane">
             <div class="card hidden" id="notAllowed">
                 <h2>حسابك لسه مش متفعّل</h2>
@@ -222,7 +233,7 @@ setTimeout(function () {
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
 import {
     getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult,
-    signOut, signInWithEmailAndPassword, GoogleAuthProvider
+    signOut, signInWithEmailAndPassword, GoogleAuthProvider, sendEmailVerification
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
 import {
     getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
@@ -366,6 +377,12 @@ import {
     }
     function quiet() { alertBox.className = 'alert'; }
 
+    function errText(err) {
+        if (!err) return 'خطأ غير معروف';
+        if (err.code === 'permission-denied') return 'مفيش صلاحية (permission-denied)';
+        return (err.code ? err.code + ' — ' : '') + (err.message || 'خطأ غير معروف');
+    }
+
     function esc(v) {
         return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
@@ -409,7 +426,9 @@ import {
             if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/cancelled-popup-request') {
                 return signInWithRedirect(auth, googleProvider());
             }
-            if (code === 'auth/unauthorized-domain') {
+            if (code === 'auth/account-exists-with-different-credential') {
+                say('الإيميل ده متسجل بكلمة مرور. أكّد الإيميل من رسالة التأكيد بدل الدخول بجوجل.', 'warn');
+            } else if (code === 'auth/unauthorized-domain') {
                 say('الدومين ده مش مسموح في إعدادات Firebase. ضيف ye-mods.github.io في Authorized domains.', 'bad');
             } else if (code === 'auth/popup-closed-by-user') {
                 say('قفلت نافذة جوجل قبل ما تخلص. جرّب تاني.', 'warn');
@@ -419,6 +438,47 @@ import {
                 say('تعذر تسجيل الدخول: ' + (err && err.message ? err.message : 'خطأ غير معروف'), 'bad');
             }
         }).finally(function () { btn.disabled = false; });
+    }
+
+    function sendVerifyMail() {
+        if (!S.user) return;
+        var btn = $('vSendBtn');
+        btn.disabled = true;
+        $('vMsg').textContent = 'بنبعت...';
+        sendEmailVerification(S.user).then(function () {
+            $('vMsg').textContent = 'اتبعتت رسالة تأكيد على ' + (S.user.email || '') + '. افتح اللينك اللي جواها، وبعدها ارجع هنا واضغط «تحققت».';
+        }).catch(function (err) {
+            $('vMsg').textContent = 'تعذر إرسال الرسالة: ' + errText(err);
+        }).finally(function () { btn.disabled = false; });
+    }
+
+    function recheckVerified() {
+        if (!S.user) return;
+        var btn = $('vCheckBtn');
+        btn.disabled = true;
+        $('vMsg').textContent = 'بنتأكد من حالتك...';
+        S.user.reload().then(function () {
+            return S.user.getIdToken(true);
+        }).then(function () {
+            if (S.user.emailVerified) {
+                $('vMsg').textContent = 'اتأكد. بنعيد تحميل الصفحة...';
+                window.location.reload();
+            } else {
+                $('vMsg').textContent = 'لسه مش متأكد. افتح الرسالة اللي في إيميلك واضغط اللينك الأول، وبعدها ارجع واضغط «تحققت».';
+                btn.disabled = false;
+            }
+        }).catch(function (err) {
+            $('vMsg').textContent = 'تعذر التحقق: ' + errText(err);
+            btn.disabled = false;
+        });
+    }
+
+    function verifyWithGoogle() {
+        quiet();
+        $('vGoogleBtn').disabled = true;
+        signOut(auth).then(function () { googleSignIn(); })
+            .catch(function (err) { say('تعذر تسجيل الخروج: ' + errText(err), 'bad'); })
+            .finally(function () { $('vGoogleBtn').disabled = false; });
     }
 
     function emailSignIn() {
@@ -447,6 +507,9 @@ import {
     }
 
     $('googleBtn').addEventListener('click', googleSignIn);
+    $('vSendBtn').addEventListener('click', sendVerifyMail);
+    $('vCheckBtn').addEventListener('click', recheckVerified);
+    $('vGoogleBtn').addEventListener('click', verifyWithGoogle);
     $('loginBtn').addEventListener('click', emailSignIn);
     $('password').addEventListener('keydown', function (e) { if (e.key === 'Enter') emailSignIn(); });
     $('togglePw').addEventListener('click', function () { $('pwBox').classList.toggle('hidden'); });
@@ -669,8 +732,23 @@ import {
             S.allowRows = rows;
             renderAllowed();
         }).catch(function (err) {
-            tb.innerHTML = '<tr><td colspan="4" class="muted" style="color:#c62828">تعذر تحميل قايمة العملاء: ' + esc(err && err.message ? err.message : '') + '</td></tr>';
+            // القايمة نفسها مرفوضة. بنجرب نقرا مستند الأدمن لوحده عشان نعرف السبب:
+            // لو المستند اتقرا يبقى القواعد القديمة لسه على القاعدة، ولو اتقرا ومرفض يبقى القواعد مش واصلة خالص.
+            var listCode = (err && err.code) || 'unknown';
+            var key = emailKey();
+            db.collection(ALLOWED).doc(key).get().then(function (snap) {
+                tb.innerHTML = diagRow('مش قادرين نقرا القايمة (' + esc(listCode) + ')، بس مستندك لوحده بيتقرا عادي' +
+                    (snap.exists ? ' وموجود' : ' ومش موجود') + '. إيميلك: ' + esc(key) + ' — الإيميل متأكد: ' + (S.user && S.user.emailVerified ? 'أيوه' : 'لأ') +
+                    '. يعني اللي على قاعدة webbloog لسه القواعد القديمة — أعد لزق القواعد واتأكد إن القاعدة المختارة webbloog مش (default).');
+            }).catch(function (err2) {
+                tb.innerHTML = diagRow('مش قادرين نقرا القايمة (' + esc(listCode) + ') ولا مستندك لوحده (' + esc((err2 && err2.code) || 'unknown') + '). إيميلك: ' + esc(key) + ' — الإيميل متأكد: ' + (S.user && S.user.emailVerified ? 'أيوه' : 'لأ') +
+                    '. يعني القواعد الجديدة مش واصلة قاعدة webbloog خالص، أو الحساب مش متأكد من الإيميل. اتأكد إنك نشرت على قاعدة webbloog مش (default).');
+            });
         });
+    }
+
+    function diagRow(html) {
+        return '<tr><td colspan="4" class="muted" style="color:#c62828;line-height:1.9">' + html + '</td></tr>';
     }
 
     function renderAllowed() {
@@ -708,7 +786,7 @@ import {
             S.confirmDel = '';
             loadAllowed();
         }).catch(function (err) {
-            say('تعذر إضافة الإيميل: ' + (err && err.message ? err.message : ''), 'bad');
+            say('تعذر إضافة الإيميل: ' + errText(err), 'bad');
         }).finally(function () { btn.disabled = false; });
     }
 
@@ -717,7 +795,7 @@ import {
         db.collection(ALLOWED).doc(r.id).update({ active: off }).then(function () {
             say((off ? 'اتفعّل ' : 'اتوقف ') + r.id, 'ok');
             loadAllowed();
-        }).catch(function (err) { say('تعذر التعديل: ' + (err && err.message ? err.message : ''), 'bad'); });
+        }).catch(function (err) { say('تعذر التعديل: ' + errText(err), 'bad'); });
     }
 
     function removeAllowed(r) {
@@ -731,7 +809,7 @@ import {
         db.collection(ALLOWED).doc(r.id).del().then(function () {
             say('اتحذف ' + r.id, 'ok');
             loadAllowed();
-        }).catch(function (err) { say('تعذر الحذف: ' + (err && err.message ? err.message : ''), 'bad'); });
+        }).catch(function (err) { say('تعذر الحذف: ' + errText(err), 'bad'); });
     }
 
     // ====== الأدمن ======
@@ -767,7 +845,7 @@ import {
             S.adminRows = rows;
             renderAdminRows();
         }).catch(function (err) {
-            $('licTable').innerHTML = '<tr><td colspan="5" class="muted" style="color:#c62828">تعذر تحميل التراخيص: ' + esc(err && err.message ? err.message : '') + '</td></tr>';
+            $('licTable').innerHTML = '<tr><td colspan="5" class="muted" style="color:#c62828">تعذر تحميل التراخيص: ' + esc(errText(err)) + '</td></tr>';
         });
     }
 
@@ -811,7 +889,7 @@ import {
             expiresAt: fromDate(new Date(start + 30 * 86400000)),
             status: 'active'
         }).then(function () { say('اتزود ٣٠ يوم لـ ' + (d.blogName || d.id), 'ok'); loadAdmin(); })
-          .catch(function (err) { say('تعذر التمديد: ' + (err && err.message), 'bad'); });
+          .catch(function (err) { say('تعذر التمديد: ' + errText(err), 'bad'); });
     }
 
     function upgradeLicense(d) {
@@ -820,13 +898,13 @@ import {
             status: 'active',
             expiresAt: fromDate(new Date(Date.now() + 365 * 86400000))
         }).then(function () { say('اترقّت ' + (d.blogName || d.id) + ' لخطة مدفوعة سنة.', 'ok'); loadAdmin(); })
-          .catch(function (err) { say('تعذر الترقية: ' + (err && err.message), 'bad'); });
+          .catch(function (err) { say('تعذر الترقية: ' + errText(err), 'bad'); });
     }
 
     function revokeLicense(d) {
         db.collection(LICENSES).doc(d.id).update({ status: 'revoked' })
             .then(function () { say('اتوقف ترخيص ' + (d.blogName || d.id), 'ok'); loadAdmin(); })
-            .catch(function (err) { say('تعذر الإيقاف: ' + (err && err.message), 'bad'); });
+            .catch(function (err) { say('تعذر الإيقاف: ' + errText(err), 'bad'); });
     }
 
     // ====== نسخ الكود ======
@@ -851,6 +929,16 @@ import {
         $('whoami').textContent = user ? (user.email || '') : '';
         $('snippet').value = SNIPPET;
         if (!user) return;
+        if (user.emailVerified === false) {
+            $('vEmail').textContent = user.email || '';
+            $('vAdminHint').style.display = isAdmin(user) ? '' : 'none';
+            $('vMsg').textContent = '';
+            $('verifyCard').classList.remove('hidden');
+            $('adminPane').classList.add('hidden');
+            $('customerPane').classList.add('hidden');
+            return;
+        }
+        $('verifyCard').classList.add('hidden');
         if (isAdmin(user)) {
             $('adminPane').classList.remove('hidden');
             $('customerPane').classList.add('hidden');
@@ -869,6 +957,7 @@ import {
             quiet();
             $('password').value = '';
             render();
+            if (user.emailVerified === false) { return; }
             if (isAdmin(user)) { loadAdmin(); }
             else { checkAllowed(); }
         } else {
