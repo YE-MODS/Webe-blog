@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%234361ee'/%3E%3C/svg%3E">
+<title>تفعيل قوالب بلوجر</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --primary: #4361ee;
+        --primary-dark: #3f37c9;
+        --ink: #1b2430;
+        --muted: #5b6675;
+        --line: #e3e8f0;
+        --bg: #f4f7fc;
+        --ok: #128a5b;
+        --bad: #c62828;
+        --warn: #a5670a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        font-family: 'Tajawal', 'Segoe UI', Tahoma, sans-serif;
+        background: var(--bg); color: var(--ink); line-height: 1.7;
+        min-height: 100vh; padding: 18px 14px 40px;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 2px 18px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 700; }
+    .brand span.mark { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #4361ee, #3a0ca3); display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 15px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+    h1 { font-size: 22px; margin-bottom: 8px; }
+    h2 { font-size: 17px; margin-bottom: 12px; }
+    h3 { font-size: 15px; margin-bottom: 8px; }
+    p.hint { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+    .btn { border: 0; border-radius: 9px; padding: 12px 18px; font-size: 15px; font-family: inherit; cursor: pointer; background: var(--primary); color: #fff; transition: background .2s; }
+    .btn:hover { background: var(--primary-dark); }
+    .btn:disabled { opacity: .55; cursor: default; }
+    .btn.ghost { background: #fff; color: var(--muted); border: 1px solid var(--line); }
+    .btn.ghost:hover { background: #f2f5fa; }
+    .btn.small { padding: 7px 12px; font-size: 13px; }
+    .btn.google { background: #fff; color: #3c4043; border: 1px solid #dadce0; display: inline-flex; align-items: center; gap: 10px; font-weight: 500; }
+    .btn.google:hover { background: #f7f8f9; }
+    .btn.google svg { width: 18px; height: 18px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .alert { display: none; padding: 13px 16px; border-radius: 10px; font-size: 14px; margin-bottom: 14px; border: 1px solid; }
+    .alert.show { display: block; }
+    .alert.ok { background: #e8f7f0; border-color: #b9e4d1; color: var(--ok); }
+    .alert.bad { background: #fdecec; border-color: #f6c9c9; color: var(--bad); }
+    .alert.warn { background: #fdf5e6; border-color: #f2ddb4; color: var(--warn); }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .stat { background: #fff; border: 1px solid var(--line); border-radius: 13px; padding: 13px 14px; position: relative; }
+    .stat .ico { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; background: #eef2ff; color: var(--primary); margin-bottom: 8px; }
+    .stat.ok .ico { background: #e8f7f0; color: var(--ok); }
+    .stat.warn .ico { background: #fdf5e6; color: var(--warn); }
+    .stat b { display: block; font-size: 24px; line-height: 1.2; }
+    .stat small { color: var(--muted); font-size: 12.5px; }
+    .blog { border: 1px solid var(--line); border-radius: 11px; padding: 13px 15px; margin-bottom: 9px; display: flex; gap: 12px; align-items: center; cursor: pointer; }
+    .blog:hover { border-color: #c3cfe6; }
+    .blog.sel { border-color: var(--primary); background: #f5f7ff; }
+    .blog input { accent-color: var(--primary); width: 17px; height: 17px; flex: none; }
+    .blog .nm { font-weight: 500; }
+    .blog .ur { color: var(--muted); font-size: 13px; direction: ltr; text-align: right; word-break: break-all; }
+    .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 500; }
+    .pill.ok { background: #e8f7f0; color: var(--ok); }
+    .pill.bad { background: #fdecec; color: var(--bad); }
+    .pill.warn { background: #fdf5e6; color: var(--warn); }
+    .pill.free { background: #eef2fb; color: #3a4a66; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: right; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-weight: 500; font-size: 13px; }
+    td.ltr { direction: ltr; text-align: right; font-size: 13px; }
+    .table-wrap { overflow-x: auto; }
+    textarea { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; line-height: 1.5; direction: ltr; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfe; color: #2b3440; resize: vertical; }
+    input[type=text], input[type=email], input[type=password], input[type=number] { width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 9px; font-size: 15px; font-family: inherit; }
+    input:focus, textarea:focus { outline: 2px solid #cfd9f4; border-color: var(--primary); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 14px; margin-bottom: 6px; color: var(--muted); }
+    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: 14.5px; }
+    .kv:last-child { border-bottom: 0; }
+    .kv span { color: var(--muted); }
+    .kv b { font-weight: 500; }
+    .muted { color: var(--muted); font-size: 13.5px; }
+    .spin { display: inline-block; width: 15px; height: 15px; border: 2px solid #dbe2ee; border-top-color: var(--primary); border-radius: 50%; animation: sp .8s linear infinite; vertical-align: -2px; }
+    @keyframes sp { to { transform: rotate(360deg); } }
+    .steps { padding-inline-start: 20px; font-size: 14px; color: var(--muted); }
+    .steps li { margin-bottom: 7px; }
+    code { background: #eef2fb; padding: 1px 6px; border-radius: 5px; font-size: 13px; direction: ltr; display: inline-block; }
+    .hidden { display: none !important; }
+    @media (max-width: 600px) {
+        .card { padding: 16px; }
+        h1 { font-size: 19px; }
+        .stat { padding: 12px; }
+        .stat b { font-size: 20px; }
+        .stat small { font-size: 11.5px; }
+        .table-wrap { overflow: visible; }
+        .table thead { display: none; }
+        .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+        .table tr { border: 1px solid var(--line); border-radius: 11px; padding: 10px 13px; margin-bottom: 10px; background: #fff; }
+        .table tr:nth-child(even) { background: #fff; }
+        .table td { border: 0; padding: 4px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .table td::before { content: attr(data-l); color: var(--muted); font-size: 13px; flex: none; }
+        .table td.acts { justify-content: flex-end; padding-top: 8px; }
+        .table td.acts::before { content: ''; }
+    }
+</style>
+</head>
+<body>
+<div class="wrap">
+    <header>
+        <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6.5c0 5 3.4 9.3 8 10.5 4.6-1.2 8-5.5 8-10.5V5l-8-3z"/></svg></span> تفعيل قوالب بلوجر</div>
+        <div class="row">
+            <a class="btn ghost small" href="landing.html">صفحة القالب</a>
+        </div>
+        <div class="row hidden" id="userBar">
+            <span class="muted" id="whoami"></span>
+            <button class="btn ghost small" id="signOutBtn" type="button">خروج</button>
+        </div>
+    </header>
+
+    <div class="alert" id="alert"></div>
+
+    <!-- تسجيل الدخول -->
+    <section class="card" id="authCard">
+        <h1>فعّل قالبك في دقيقة</h1>
+        <p class="hint">سجّل دخول بحساب جوجل اللي عليه مدونتك، هنقرا مدوناتك من بلوجر، وانت تختار مدونة واحدة تتفعل. الترخيص بيرتبط بالمدونة نفسها، مش بالحساب.</p>
+        <div class="row">
+            <button class="btn google" id="googleBtn" type="button">
+                <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.3 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.6 5.9c4.5-4.2 6.6-10.3 6.6-17.5z"/><path fill="#FBBC05" d="M10.4 28.7A14.6 14.6 0 0 1 9.6 24c0-1.6.3-3.2.8-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.6-5.9l-7.6-5.9c-2.1 1.4-4.8 2.4-8 2.4-6.4 0-11.7-3.8-13.6-9.1l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+                الدخول بحساب جوجل
+            </button>
+            <button class="btn ghost small" id="togglePw" type="button">دخول بإيميل (للأدمن)</button>
+        </div>
+        <div class="hidden" id="pwBox" style="margin-top:14px">
+            <div class="field"><label for="email">البريد الإلكتروني</label><input type="email" id="email" autocomplete="username" placeholder="example@email.com"></div>
+            <div class="field"><label for="password">كلمة المرور</label><input type="password" id="password" autocomplete="current-password" placeholder="********"></div>
+            <button class="btn" id="loginBtn" type="button">تسجيل الدخول</button>
+        </div>
+    </section>
+
+    <!-- تطبيق المستخدم -->
+    <section id="appView" class="hidden">
+        <div id="customerPane">
+            <div class="card">
+                <h2>مدوناتك على بلوجر</h2>
+                <p class="hint">اختار مدونة واحدة بس. الترخيص بيتقفل على المدونة دي لوحدها، وأي مدونة تانية على نفس الحساب بتفضل على النسخة المجانية.</p>
+                <div id="blogsBox"></div>
+                <div class="row" style="margin-top:14px">
+                    <button class="btn" id="activateBtn" type="button" disabled>فعّل المدونة المختارة</button>
+                    <button class="btn ghost small" id="reloadBlogsBtn" type="button">تحديث القائمة</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>حالة الترخيص</h2>
+                <div id="licenseBox"></div>
+            </div>
+        </div>
+
+        <div id="adminPane" class="hidden">
+            <div class="stats">
+                <div class="stat"><span class="ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg></span><b id="statTotal">0</b><small>إجمالي التراخيص</small></div>
+                <div class="stat ok"><span class="ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6 9 17l-5-5"/></svg></span><b id="statActive">0</b><small>سارية</small></div>
+                <div class="stat warn"><span class="ico"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg></span><b id="statExpired">0</b><small>منتهية أو موقوفة</small></div>
+            </div>
+            <div class="card">
+                <h2>كل التراخيص</h2>
+                <div class="field" style="margin-bottom:14px">
+                    <input type="text" id="licSearch" placeholder="ابحث برقم المدونة أو الإيميل" autocomplete="off">
+                </div>
+                <div class="table-wrap"><table class="table">
+                    <thead><tr><th>المدونة</th><th>الإيميل</th><th>الحالة</th><th>ينتهي</th><th></th></tr></thead>
+                    <tbody id="licTable"><tr><td colspan="5" class="muted">جاري التحميل...</td></tr></tbody>
+                </table></div>
+            </div>
+            <div class="card">
+                <h2>إضافة ترخيص بإيدك</h2>
+                <p class="hint">للعملاء اللي مش قادرين يسجلوا دخول بجوجل، أو لترقية عميل قديم.</p>
+                <div class="field"><label for="mBlogId">رقم المدونة (Blog ID)</label><input type="text" id="mBlogId" inputmode="numeric" placeholder="7065175033273792935"></div>
+                <div class="field"><label for="mEmail">إيميل العميل</label><input type="email" id="mEmail" placeholder="client@email.com"></div>
+                <div class="field"><label for="mDays">مدة الترخيص بالأيام</label><input type="number" id="mDays" value="365" min="1" max="3650"></div>
+                <button class="btn" id="mAddBtn" type="button">إضافة الترخيص</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>كود التفعيل في القالب</h2>
+            <p class="hint">الكود ده بيتحط مرة واحدة في القالب. بيقرا ترخيص المدونة في طلب واحد (مفيش مكتبات ولا سيرفر)، ولو مفيش ترخيص ساري القالب بيشتغل بالنسخة المجانية.</p>
+            <textarea id="snippet" rows="12" readonly spellcheck="false"></textarea>
+            <div class="row" style="margin-top:10px">
+                <button class="btn ghost small" id="copyBtn" type="button">نسخ الكود</button>
+            </div>
+            <ol class="steps" style="margin-top:16px">
+                <li>في بلوجر: القالب ← تعديل HTML، والصق الكود قبل <code>&lt;/body&gt;</code>.</li>
+                <li>في الهيد ضيف: <code>&lt;meta name="blogger-blog-id" content="&lt;data:blog.blogId/&gt;"/&gt;</code></li>
+                <li>احفظ. الكود بيقرا حالة الترخيص في طلب واحد وبيرجع في أقل من ١.٨ ثانية، وبيحط <code>window.BLOGGER_LICENSE.active</code> و<code>.plan</code> وسم <code>data-license-plan</code> على html.</li>
+            </ol>
+        </div>
+    </section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+    'use strict';
+
+    // ====== الإعدادات ======
+    var CFG = {
+        adminEmail: 'youssef3brahim@gmail.com',
+        siteUrl: 'https://ye-mods.github.io/Webe-blog/',
+        freeTrialDays: 30,
+        maxTrialDays: 40,
+        bloggerScope: 'https://www.googleapis.com/auth/blogger'
+    };
+    var firebaseConfig = {
+        apiKey: "AIzaSyAoBcL5z3mDf9_LJqneAKAku9Vvx2KRRBQ",
+        authDomain: "web-blog-t.firebaseapp.com",
+        projectId: "web-blog-t",
+        storageBucket: "web-blog-t.firebasestorage.app",
+        messagingSenderId: "1055229455682",
+        appId: "1:1055229455682:web:ebaa862f422f059b74acdb",
+        measurementId: "G-78MQGS8583"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    var auth = firebase.auth();
+
+    // ===== Firestore على قاعدة بيانات بالاسم (webbloog) =====
+    // الـ compat SDK مش بيدعم غير القاعدة الافتراضية، فبنفتح اتصال منفصل بالـ SDK المودرن بنفس الاسم.
+    var DB_ID = 'webbloog';
+
+    function serverTs() { return { __ts: true }; }
+    function fromDate(d) { return { __date: d.getTime() }; }
+
+    var dbReady = Promise.all([
+        import('https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js')
+    ]).then(function (mods) {
+        var appMod = mods[0], fsMod = mods[1];
+        var app = appMod.getApps().filter(function (a) { return a.name === 'dbapp'; })[0]
+            || appMod.initializeApp(firebaseConfig, 'dbapp');
+        return { m: fsMod, fs: fsMod.getFirestore(app, DB_ID) };
+    });
+    dbReady.catch(function (e) {
+        console.error('[firestore] تعذر الاتصال بقاعدة البيانات:', e);
+    });
+
+    function prepValue(v, m) {
+        if (!v || typeof v !== 'object') return v;
+        if (v.__ts === true) return m.serverTimestamp();
+        if (typeof v.__date === 'number') return m.Timestamp.fromDate(new Date(v.__date));
+        return v;
+    }
+    function prepData(obj, m) {
+        var out = {};
+        Object.keys(obj).forEach(function (k) { out[k] = prepValue(obj[k], m); });
+        return out;
+    }
+
+    function wrapDoc(name, id) {
+        var ref = {
+            id: id,
+            __col: name,
+            get: function () {
+                return dbReady.then(function (x) {
+                    return x.m.getDoc(x.m.doc(x.fs, name, id)).then(function (snap) {
+                        return { id: snap.id, exists: snap.exists(), data: function () { return snap.data(); }, ref: ref };
+                    });
+                });
+            },
+            set: function (v, opts) {
+                return dbReady.then(function (x) {
+                    return x.m.setDoc(x.m.doc(x.fs, name, id), prepData(v, x.m), opts || {});
+                });
+            },
+            update: function (patch) {
+                return dbReady.then(function (x) {
+                    return x.m.updateDoc(x.m.doc(x.fs, name, id), prepData(patch, x.m));
+                });
+            }
+        };
+        return ref;
+    }
+
+    function wrapQuery(name, opts) {
+        return {
+            orderBy: function (field, dir) { return wrapQuery(name, { order: field, dir: dir || 'asc' }); },
+            limit: function (n) { return wrapQuery(name, { order: opts.order, dir: opts.dir, max: n }); },
+            get: function () {
+                return dbReady.then(function (x) {
+                    var base = x.m.collection(x.fs, name);
+                    var parts = [];
+                    if (opts.order) parts.push(x.m.orderBy(opts.order, opts.dir || 'asc'));
+                    if (opts.max) parts.push(x.m.limit(opts.max));
+                    var q = parts.length ? x.m.query.apply(null, [base].concat(parts)) : base;
+                    return x.m.getDocs(q).then(function (snap) {
+                        var docs = snap.docs.map(function (d) { return { id: d.id, data: function () { return d.data(); } }; });
+                        return {
+                            size: docs.length,
+                            empty: docs.length === 0,
+                            docs: docs,
+                            forEach: function (cb) { docs.forEach(cb); }
+                        };
+                    });
+                });
+            }
+        };
+    }
+
+    function createDb() {
+        return {
+            collection: function (name) {
+                var q = wrapQuery(name, {});
+                q.doc = function (id) { return wrapDoc(name, id); };
+                return q;
+            },
+            batch: function () {
+                var ops = [];
+                return {
+                    set: function (ref, v, opts) { ops.push({ t: 'set', ref: ref, v: v, o: opts || {} }); return this; },
+                    update: function (ref, patch) { ops.push({ t: 'update', ref: ref, p: patch }); return this; },
+                    commit: function () {
+                        return dbReady.then(function (x) {
+                            var b = x.m.writeBatch(x.fs);
+                            ops.forEach(function (o) {
+                                var r = x.m.doc(x.fs, o.ref.__col, o.ref.id);
+                                if (o.t === 'set') b.set(r, prepData(o.v, x.m), o.o);
+                                else b.update(r, prepData(o.p, x.m));
+                            });
+                            return b.commit();
+                        });
+                    }
+                };
+            }
+        };
+    }
+
+    var db = createDb();
+    var LICENSES = 'licenses';
+    var CONTACTS = 'licenseContacts';
+    var SNIPPET = "<script>\n//<![CDATA[\n/* ===== ترخيص قالب بلوجر =====\n   1) الصق البلوك ده قبل قفل وسم </body> في القالب.\n   2) في الهيد ضيف:  <meta name=\"blogger-blog-id\" content=\"<data:blog.blogId/>\"/>\n   3) النتيجة:\n        window.BLOGGER_LICENSE = { active: true|false, plan: 'pro'|'free', blogId, checked }\n        وسم data-license-plan على <html>، وحدث blogger-license على window.\n        window.BloggerLicense.ready  (Promise بيتحل في أقل من ١.٨ ثانية دايمًا)\n   4) مفيش أي مكتبة خارجية، الطلب واحد بس (قراءة مستند واحد).\n*/\n(function () {\n    'use strict';\n\n    var CFG = {\n        apiKey: \"AIzaSyAoBcL5z3mDf9_LJqneAKAku9Vvx2KRRBQ\",\n        projectId: \"web-blog-t\",\n        collection: \"licenses\",\n        database: \"webbloog\",\n        timeoutMs: 1800\n    };\n\n    function readBlogId() {\n        var m = document.querySelector('meta[name=\"blogger-blog-id\"]');\n        var v = m && String(m.content || '').trim();\n        return v || '';\n    }\n\n    function endpoint(blogId) {\n        return 'https://firestore.googleapis.com/v1/projects/' + CFG.projectId +\n            '/databases/' + CFG.database + '/documents/' + CFG.collection + '/' + encodeURIComponent(blogId) +\n            '?mask.fieldPaths=status&mask.fieldPaths=expiresAt&key=' + CFG.apiKey;\n    }\n\n    function publish(active, blogId, checked) {\n        var info = { active: !!active, plan: active ? 'pro' : 'free', blogId: blogId, checked: !!checked };\n        window.BLOGGER_LICENSE = info;\n        document.documentElement.setAttribute('data-license-plan', info.plan);\n        try { window.dispatchEvent(new CustomEvent('blogger-license', { detail: info })); } catch (e) {}\n        return info;\n    }\n\n    function readDoc(body) {\n        var f = body && body.fields;\n        if (!f) return false;\n        var status = f.status && f.status.stringValue;\n        if (status !== 'active') return false;\n        var exp = f.expiresAt && f.expiresAt.timestampValue;\n        if (exp) {\n            var ms = Date.parse(exp);\n            if (!isNaN(ms) && ms <= Date.now()) return false;\n        }\n        return true;\n    }\n\n    var ready = (function () {\n        var blogId = readBlogId();\n        if (!blogId) {\n            console.error('[ترخيص القالب] وسم blogger-blog-id ناقص في الهيد.');\n            return Promise.resolve(publish(false, '', false));\n        }\n\n        var done = false;\n        return new Promise(function (resolve) {\n            var ctrl = typeof AbortController === 'function' ? new AbortController() : null;\n            var timer = setTimeout(function () {\n                if (done) return;\n                done = true;\n                if (ctrl) { try { ctrl.abort(); } catch (e) {} }\n                resolve(publish(false, blogId, false));\n            }, CFG.timeoutMs);\n\n            fetch(endpoint(blogId), ctrl ? { signal: ctrl.signal } : {})\n                .then(function (res) {\n                    if (!res.ok) return null;\n                    return res.json();\n                })\n                .then(function (body) {\n                    if (done) return;\n                    done = true;\n                    clearTimeout(timer);\n                    resolve(publish(readDoc(body), blogId, true));\n                })\n                .catch(function () {\n                    if (done) return;\n                    done = true;\n                    clearTimeout(timer);\n                    resolve(publish(false, blogId, false));\n                });\n        });\n    })();\n\n    window.BloggerLicense = { ready: ready, get: function () { return window.BLOGGER_LICENSE || null; } };\n})();\n//]]>\n<\/script>";
+
+    // ====== الحالة ======
+    var S = { user: null, token: null, blogs: [], blogsState: 'idle', blogsError: '', selected: '', licenses: [], licState: 'idle', adminRows: [], busy: false };
+
+    // ====== عناصر ======
+    function $(id) { return document.getElementById(id); }
+    var alertBox = $('alert');
+    var alertTimer = null;
+
+    function say(text, kind) {
+        alertBox.textContent = text;
+        alertBox.className = 'alert show ' + (kind || 'ok');
+        clearTimeout(alertTimer);
+        alertTimer = setTimeout(function () { alertBox.className = 'alert'; }, 8000);
+    }
+    function quiet() { alertBox.className = 'alert'; }
+
+    function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function fmtDate(ts) {
+        if (!ts) return '—';
+        var ms = typeof ts.toMillis === 'function' ? ts.toMillis() : (typeof ts.seconds === 'number' ? ts.seconds * 1000 : null);
+        if (!ms) return '—';
+        try { return new Date(ms).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }); }
+        catch (e) { return new Date(ms).toLocaleDateString(); }
+    }
+    function daysLeft(ts) {
+        if (!ts) return null;
+        var ms = typeof ts.toMillis === 'function' ? ts.toMillis() : (typeof ts.seconds === 'number' ? ts.seconds * 1000 : null);
+        if (!ms) return null;
+        return Math.ceil((ms - Date.now()) / 86400000);
+    }
+    function isAdmin(user) {
+        return !!user && String(user.email || '').toLowerCase() === CFG.adminEmail.toLowerCase();
+    }
+
+    // ====== الدخول ======
+    function googleProvider() {
+        var p = new firebase.auth.GoogleAuthProvider();
+        p.addScope(CFG.bloggerScope);
+        p.setCustomParameters({ prompt: 'select_account' });
+        return p;
+    }
+
+    function rememberToken(res) {
+        if (res && res.credential && res.credential.accessToken) S.token = res.credential.accessToken;
+    }
+
+    function googleSignIn() {
+        quiet();
+        var btn = $('googleBtn');
+        btn.disabled = true;
+        auth.signInWithPopup(googleProvider()).then(function (res) {
+            rememberToken(res);
+        }).catch(function (err) {
+            var code = err && err.code;
+            if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || code === 'auth/cancelled-popup-request') {
+                return auth.signInWithRedirect(googleProvider());
+            }
+            if (code === 'auth/unauthorized-domain') {
+                say('الدومين ده مش مسموح في إعدادات Firebase. ضيف ye-mods.github.io في Authorized domains.', 'bad');
+            } else if (code === 'auth/popup-closed-by-user') {
+                say('قفلت نافذة جوجل قبل ما تخلص. جرّب تاني.', 'warn');
+            } else if (code === 'auth/operation-not-allowed') {
+                say('تسجيل الدخول بجوجل مش مفعّل في Firebase. فعّله من Authentication ← Sign-in method.', 'bad');
+            } else {
+                say('تعذر تسجيل الدخول: ' + (err && err.message ? err.message : 'خطأ غير معروف'), 'bad');
+            }
+        }).finally(function () { btn.disabled = false; });
+    }
+
+    function emailSignIn() {
+        quiet();
+        var email = $('email').value.trim();
+        var pw = $('password').value;
+        if (!email || !pw) { say('اكتب الإيميل وكلمة المرور', 'bad'); return; }
+        var btn = $('loginBtn');
+        btn.disabled = true;
+        btn.textContent = 'جاري الدخول...';
+        auth.signInWithEmailAndPassword(email, pw).catch(function (err) {
+            var m = {
+                'auth/invalid-email': 'بريد إلكتروني غير صالح',
+                'auth/user-not-found': 'مفيش حساب بالإيميل ده',
+                'auth/wrong-password': 'كلمة المرور غلط',
+                'auth/invalid-credential': 'الإيميل أو كلمة المرور غلط',
+                'auth/invalid-login-credentials': 'الإيميل أو كلمة المرور غلط',
+                'auth/too-many-requests': 'محاولات كتير، جرّب بعد شوية',
+                'auth/network-request-failed': 'مشكلة في الاتصال بالإنترنت'
+            };
+            say(m[err && err.code] || ('تعذر تسجيل الدخول (' + (err && err.code) + ')'), 'bad');
+        }).finally(function () {
+            btn.disabled = false;
+            btn.textContent = 'تسجيل الدخول';
+        });
+    }
+
+    $('googleBtn').addEventListener('click', googleSignIn);
+    $('loginBtn').addEventListener('click', emailSignIn);
+    $('password').addEventListener('keydown', function (e) { if (e.key === 'Enter') emailSignIn(); });
+    $('togglePw').addEventListener('click', function () { $('pwBox').classList.toggle('hidden'); });
+    $('signOutBtn').addEventListener('click', function () {
+        S.token = null; S.blogs = []; S.licenses = []; S.selected = '';
+        auth.signOut();
+    });
+    $('reloadBlogsBtn').addEventListener('click', function () { loadBlogs(true); });
+    $('activateBtn').addEventListener('click', activateSelected);
+    $('mAddBtn').addEventListener('click', adminAddLicense);
+    $('licSearch').addEventListener('input', renderAdminRows);
+    $('copyBtn').addEventListener('click', copySnippet);
+
+    // ====== بلوجر ======
+    function loadBlogs(force) {
+        if (!S.token) { S.blogsState = 'need-auth'; renderBlogs(); return; }
+        if (S.blogsState === 'loading') return;
+        S.blogsState = 'loading'; S.blogsError = '';
+        renderBlogs();
+        fetch('https://www.googleapis.com/blogger/v3/users/self/blogs?maxResults=50', {
+            headers: { Authorization: 'Bearer ' + S.token }
+        }).then(function (r) {
+            if (r.status === 401) { throw { kind: 'auth' }; }
+            if (r.status === 403) { throw { kind: 'forbidden' }; }
+            if (!r.ok) { throw { kind: 'http', status: r.status }; }
+            return r.json();
+        }).then(function (data) {
+            S.blogs = (data && data.items ? data.items : []).map(function (b) {
+                return { id: String(b.id), name: b.name || 'مدونة', url: b.url || '' };
+            });
+            S.blogsState = 'ready';
+            renderBlogs();
+        }).catch(function (err) {
+            S.blogsState = 'error';
+            if (err && err.kind === 'auth') S.blogsError = 'الجلسة مع جوجل انتهت. سجّل خروج وادخل تاني عشان نقرا مدوناتك.';
+            else if (err && err.kind === 'forbidden') S.blogsError = 'Blogger API مش مفعّل في مشروع جوجل، أو الحساب مش مسموح له. اتأكد إن Blogger API v3 مفعّل وإن الموافقة (OAuth consent) فيها صلاحية blogger.';
+            else S.blogsError = 'تعذر جلب مدوناتك من بلوجر. جرّب تحديث القائمة.';
+            renderBlogs();
+        });
+    }
+
+    function renderBlogs() {
+        $('activateBtn').disabled = !S.selected;
+        var box = $('blogsBox');
+        if (S.blogsState === 'loading') { box.innerHTML = '<p class="muted"><span class="spin"></span> بنجيب مدوناتك من بلوجر...</p>'; return; }
+        if (S.blogsState === 'need-auth') { box.innerHTML = '<p class="muted">سجّل خروج وادخل تاني بجوجل عشان نقدر نقرا مدوناتك.</p>'; return; }
+        if (S.blogsState === 'error') { box.innerHTML = '<p class="muted" style="color:#c62828">' + esc(S.blogsError) + '</p>'; return; }
+        if (S.blogsState === 'idle') { box.innerHTML = '<p class="muted">...</p>'; return; }
+        if (!S.blogs.length) {
+            box.innerHTML = '<p class="muted">مفيش مدونات على الحساب ده. اتأكد إنك داخل بالحساب اللي عليه المدونة.</p>';
+            return;
+        }
+        box.innerHTML = '';
+        S.blogs.forEach(function (b) {
+            var row = document.createElement('label');
+            row.className = 'blog' + (S.selected === b.id ? ' sel' : '');
+            row.innerHTML = '<input type="radio" name="blogpick" value="' + esc(b.id) + '"' + (S.selected === b.id ? ' checked' : '') + '>' +
+                '<div><div class="nm">' + esc(b.name) + '</div><div class="ur">' + esc(b.url || b.id) + '</div></div>';
+            row.querySelector('input').addEventListener('change', function () {
+                S.selected = b.id;
+                S.licenses = [];
+                S.licState = 'loading';
+                renderBlogs();
+                renderLicense();
+                loadLicense();
+            });
+            box.appendChild(row);
+        });
+    }
+
+    function activateSelected() {
+        var blog = S.blogs.filter(function (b) { return b.id === S.selected; })[0];
+        if (!blog || !S.user) { say('اختار مدونة الأول', 'bad'); return; }
+        quiet();
+        var btn = $('activateBtn');
+        btn.disabled = true;
+        btn.textContent = 'جاري التفعيل...';
+        var ref = db.collection(LICENSES).doc(blog.id);
+        var now = new Date();
+        var expires = new Date(now.getTime() + CFG.freeTrialDays * 86400000);
+        ref.get().then(function (snap) {
+            if (snap.exists) {
+                var d = snap.data() || {};
+                if (d.owner === S.user.uid) throw { msg: 'المدونة دي متفعّلة بالفعل على حسابك.' };
+                throw { msg: 'المدونة دي متسجلة على حساب تاني. لو دي مدونتك، كلّم الدعم.' };
+            }
+            var batch = db.batch();
+            batch.set(ref, {
+                blogId: blog.id,
+                blogName: blog.name || '',
+                blogUrl: blog.url || '',
+                owner: S.user.uid,
+                plan: 'trial',
+                status: 'active',
+                activatedAt: serverTs(),
+                expiresAt: fromDate(expires)
+            });
+            batch.set(db.collection(CONTACTS).doc(blog.id), {
+                email: S.user.email || '',
+                owner: S.user.uid
+            });
+            return batch.commit();
+        }).then(function () {
+            say('تم تفعيل المدونة «' + blog.name + '» لمدة ' + CFG.freeTrialDays + ' يوم. باقي مدوناتك على النسخة المجانية.', 'ok');
+            loadLicense();
+            if (isAdmin(S.user)) loadAdmin();
+        }).catch(function (err) {
+            say((err && err.msg) || ('تعذر التفعيل: ' + (err && err.message ? err.message : 'خطأ غير معروف')), 'bad');
+        }).finally(function () {
+            btn.disabled = false;
+            btn.textContent = 'فعّل المدونة المختارة';
+        });
+    }
+
+    // ====== الترخيص ======
+    function loadLicense() {
+        if (!S.user) return;
+        if (S.selected) {
+            db.collection(LICENSES).doc(S.selected).get().then(function (snap) {
+                S.licenses = snap.exists ? [Object.assign({ id: snap.id }, snap.data())] : [];
+                S.licState = 'ready';
+                renderLicense();
+            }).catch(function (err) {
+                S.licState = 'error';
+                S.licError = err && err.code === 'permission-denied'
+                    ? 'مش مسموح نقرا ترخيص المدونة دي.'
+                    : 'تعذر قراءة حالة الترخيص.';
+                renderLicense();
+            });
+        } else {
+            S.licenses = []; S.licState = 'ready'; renderLicense();
+        }
+    }
+
+    function licenseRow(l) {
+        var left = daysLeft(l.expiresAt);
+        var active = l.status === 'active' && (left === null || left > 0);
+        var pill = active ? '<span class="pill ok">سارية</span>' : (l.status === 'revoked' ? '<span class="pill bad">موقوفة</span>' : '<span class="pill warn">منتهية</span>');
+        return '<div class="kv"><span>المدونة</span><b>' + esc(l.blogName || l.blogId) + '</b></div>' +
+            '<div class="kv"><span>الخطة</span><b>' + (l.plan === 'pro' ? 'مدفوعة' : (l.plan === 'trial' ? 'تجربة' : 'مجانية')) + '</b></div>' +
+            '<div class="kv"><span>الحالة</span><b>' + pill + '</b></div>' +
+            '<div class="kv"><span>تاريخ التفعيل</span><b>' + fmtDate(l.activatedAt) + '</b></div>' +
+            '<div class="kv"><span>ينتهي في</span><b>' + fmtDate(l.expiresAt) + (left !== null ? ' (' + left + ' يوم)' : '') + '</b></div>';
+    }
+
+    function renderLicense() {
+        var box = $('licenseBox');
+        if (!S.user) { box.innerHTML = ''; return; }
+        if (S.licState === 'error') { box.innerHTML = '<p class="muted" style="color:#c62828">' + esc(S.licError || 'خطأ') + '</p>'; return; }
+        if (!S.selected) { box.innerHTML = '<p class="muted">اختار مدونة من القائمة فوق عشان تشوف حالة ترخيصها.</p>'; return; }
+        if (S.licState === 'loading') { box.innerHTML = '<p class="muted"><span class="spin"></span> بنشوف حالة الترخيص...</p>'; return; }
+        if (!S.licenses.length) {
+            box.innerHTML = '<p class="muted">المدونة دي مش متفعلة. النسخة اللي هتشتغل عليها هي المجانية.</p>' +
+                '<div class="row" style="margin-top:12px"><button class="btn" id="act2" type="button">فعّل المدونة دي</button></div>';
+            var b = $('act2');
+            if (b) b.addEventListener('click', activateSelected);
+            return;
+        }
+        box.innerHTML = licenseRow(S.licenses[0]);
+    }
+
+    // ====== الأدمن ======
+    function loadAdmin() {
+        if (!isAdmin(S.user)) return;
+        $('adminPane').classList.remove('hidden');
+        $('customerPane').classList.add('hidden');
+        var contacts = {};
+        Promise.all([
+            db.collection(LICENSES).orderBy('activatedAt', 'desc').limit(300).get(),
+            db.collection(CONTACTS).get().catch(function () { return null; })
+        ]).then(function (res) {
+            var snap = res[0];
+            if (res[1]) res[1].forEach(function (c) { contacts[c.id] = (c.data() || {}).email || ''; });
+            var rows = [];
+            var active = 0;
+            snap.forEach(function (doc) {
+                var d = Object.assign({ id: doc.id }, doc.data());
+                d.email = contacts[doc.id] || '';
+                var left = daysLeft(d.expiresAt);
+                if (d.status === 'active' && (left === null || left > 0)) active++;
+                rows.push(d);
+            });
+            $('statTotal').textContent = rows.length;
+            $('statActive').textContent = active;
+            $('statExpired').textContent = rows.length - active;
+            S.adminRows = rows;
+            renderAdminRows();
+        }).catch(function (err) {
+            $('licTable').innerHTML = '<tr><td colspan="5" class="muted" style="color:#c62828">تعذر تحميل التراخيص: ' + esc(err && err.message ? err.message : '') + '</td></tr>';
+        });
+    }
+
+    function renderAdminRows() {
+        var rows = S.adminRows || [];
+        var q = ($('licSearch') ? $('licSearch').value : '').trim().toLowerCase();
+        if (q) {
+            rows = rows.filter(function (d) {
+                return String(d.blogId || '').toLowerCase().indexOf(q) !== -1
+                    || String(d.blogName || '').toLowerCase().indexOf(q) !== -1
+                    || String(d.email || '').toLowerCase().indexOf(q) !== -1;
+            });
+        }
+        var tb = $('licTable');
+        if (!rows.length) {
+            tb.innerHTML = '<tr><td colspan="5" class="muted">' + (q ? 'مفيش نتايج للبحث ده.' : 'مفيش تراخيص لسه.') + '</td></tr>';
+            return;
+        }
+        tb.innerHTML = '';
+        rows.forEach(function (d) {
+                var left = daysLeft(d.expiresAt);
+                var isAct = d.status === 'active' && (left === null || left > 0);
+                var tr = document.createElement('tr');
+                tr.innerHTML = '<td data-l="المدونة"><span>' + esc(d.blogName || d.blogId) + '<span class="muted ltr" style="display:block">' + esc(d.blogId) + '</span></span></td>' +
+                    '<td data-l="الإيميل" class="ltr">' + esc(d.email || '—') + '</td>' +
+                    '<td data-l="الحالة">' + (isAct ? '<span class="pill ok">سارية</span>' : (d.status === 'revoked' ? '<span class="pill bad">موقوفة</span>' : '<span class="pill warn">منتهية</span>')) + '</td>' +
+                    '<td data-l="ينتهي">' + fmtDate(d.expiresAt) + '</td>' +
+                    '<td class="acts"><button class="btn ghost small" type="button">+30 يوم</button> <button class="btn ghost small" type="button">ترقية لسنة</button> <button class="btn ghost small" type="button">إيقاف</button></td>';
+                var btns = tr.querySelectorAll('button');
+                btns[0].addEventListener('click', function () { extendLicense(d); });
+                btns[1].addEventListener('click', function () { upgradeLicense(d); });
+                btns[2].addEventListener('click', function () { revokeLicense(d); });
+                tb.appendChild(tr);
+            });
+    }
+
+    function extendLicense(d) {
+        var base = d.expiresAt && typeof d.expiresAt.toMillis === 'function' ? d.expiresAt.toMillis() : Date.now();
+        var start = Math.max(base, Date.now());
+        db.collection(LICENSES).doc(d.id).update({
+            expiresAt: fromDate(new Date(start + 30 * 86400000)),
+            status: 'active'
+        }).then(function () { say('اتزود ٣٠ يوم لـ ' + (d.blogName || d.id), 'ok'); loadAdmin(); })
+          .catch(function (err) { say('تعذر التمديد: ' + (err && err.message), 'bad'); });
+    }
+
+    function upgradeLicense(d) {
+        db.collection(LICENSES).doc(d.id).update({
+            plan: 'pro',
+            status: 'active',
+            expiresAt: fromDate(new Date(Date.now() + 365 * 86400000))
+        }).then(function () { say('اترقّت ' + (d.blogName || d.id) + ' لخطة مدفوعة سنة.', 'ok'); loadAdmin(); })
+          .catch(function (err) { say('تعذر الترقية: ' + (err && err.message), 'bad'); });
+    }
+
+    function revokeLicense(d) {
+        db.collection(LICENSES).doc(d.id).update({ status: 'revoked' })
+            .then(function () { say('اتوقف ترخيص ' + (d.blogName || d.id), 'ok'); loadAdmin(); })
+            .catch(function (err) { say('تعذر الإيقاف: ' + (err && err.message), 'bad'); });
+    }
+
+    function adminAddLicense() {
+        var blogId = $('mBlogId').value.trim();
+        var email = $('mEmail').value.trim();
+        var days = parseInt($('mDays').value, 10);
+        if (!/^\d{6,25}$/.test(blogId)) { say('رقم المدونة لازم يكون أرقام بس', 'bad'); return; }
+        if (!email) { say('اكتب إيميل العميل', 'bad'); return; }
+        if (!days || days < 1) { say('المدة لازم تكون يوم على الأقل', 'bad'); return; }
+        var batch = db.batch();
+        batch.set(db.collection(LICENSES).doc(blogId), {
+            blogId: blogId,
+            blogName: 'مدونة ' + blogId,
+            blogUrl: '',
+            owner: '',
+            plan: 'pro',
+            status: 'active',
+            activatedAt: serverTs(),
+            expiresAt: fromDate(new Date(Date.now() + days * 86400000))
+        }, { merge: true });
+        batch.set(db.collection(CONTACTS).doc(blogId), { email: email, owner: '' }, { merge: true });
+        batch.commit().then(function () {
+            say('اتضاف ترخيص للمدونة ' + blogId, 'ok');
+            $('mBlogId').value = ''; $('mEmail').value = '';
+            loadAdmin();
+        }).catch(function (err) { say('تعذر الإضافة: ' + (err && err.message), 'bad'); });
+    }
+
+    // ====== نسخ الكود ======
+    function copySnippet() {
+        var ta = $('snippet');
+        var done = function () { say('اتنسخ الكود.', 'ok'); };
+        var fallback = function () {
+            ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+            try { if (document.execCommand('copy')) done(); else say('النسخ التلقائي مش شغال، انسخ بإيدك.', 'warn'); }
+            catch (e) { say('النسخ التلقائي مش شغال، انسخ بإيدك.', 'warn'); }
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(done).catch(fallback);
+        else fallback();
+    }
+
+    // ====== الحالة العامة ======
+    function render() {
+        var user = S.user;
+        $('authCard').classList.toggle('hidden', !!user);
+        $('appView').classList.toggle('hidden', !user);
+        $('userBar').classList.toggle('hidden', !user);
+        $('whoami').textContent = user ? (user.email || '') : '';
+        $('snippet').value = SNIPPET;
+        if (!user) return;
+        if (isAdmin(user)) {
+            $('adminPane').classList.remove('hidden');
+            $('customerPane').classList.add('hidden');
+        } else {
+            $('adminPane').classList.add('hidden');
+            $('customerPane').classList.remove('hidden');
+            renderBlogs();
+            renderLicense();
+        }
+    }
+
+    auth.onAuthStateChanged(function (user) {
+        S.user = user;
+        if (user) {
+            quiet();
+            $('password').value = '';
+            render();
+            if (isAdmin(user)) { loadAdmin(); }
+            else { loadBlogs(); }
+        } else {
+            S.blogs = []; S.licenses = []; S.selected = ''; S.blogsState = 'idle'; S.licState = 'idle';
+            render();
+        }
+    });
+
+    auth.getRedirectResult().then(function (res) { rememberToken(res); }).catch(function () {});
+
+    render();
+})();
+</script>
+</body>
+</html>
