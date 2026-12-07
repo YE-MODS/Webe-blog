@@ -152,14 +152,14 @@
         </div>
         <div id="customerPane">
             <div class="card hidden" id="notAllowed">
-                <h2>حسابك لسه مش متفعّل</h2>
+                <h2>طلب التفعيل</h2>
                 <p class="hint">انت مسجل دخول بـ <bdi id="naEmail" dir="ltr"></bdi>.</p>
                 <p class="hint" id="naText"></p>
                 <div class="row"><button class="btn ghost small" id="naReload" type="button">تحقق تاني</button></div>
             </div>
             <div class="card" id="blogsCard">
                 <h2>فعّل مدونتك</h2>
-                <p class="hint">الصق لينك مدونتك على بلوجر أو رقم المدونة نفسه. الشراء مرة واحدة، والترخيص دائم، والتحديثات الجاية مجانية على طول.</p>
+                <p class="hint">الصق لينك مدونتك على بلوجر أو رقم المدونة نفسه. كل مدونة بتتفعّل بموافقة، والترخيص دائم لكل مدونة على حدة.</p>
                 <div class="field">
                     <label for="blogInput">لينك المدونة أو رقمها</label>
                     <input type="text" id="blogInput" dir="ltr" autocomplete="off" spellcheck="false" placeholder="https://name.blogspot.com">
@@ -176,7 +176,7 @@
             </div>
 
             <div class="card" id="licCard">
-                <h2>حالة الترخيص</h2>
+                <h2>تراخيصك</h2>
                 <div id="licenseBox"></div>
             </div>
         </div>
@@ -199,7 +199,7 @@
             </div>
             <div class="card">
                 <h2>العملاء المصرح لهم</h2>
-                <p class="hint">مفيش حد يقدر يفعّل مدونة غير الإيميلات اللي هنا. ضيف إيميل العميل (نفس الإيميل اللي هيسجل بيه)، وبعدها هو يدخل ويلصق لينك مدونته وتتفعل فورًا من غير أي كود — ترخيص دائم والتحديثات مجانية على طول.</p>
+                <p class="hint">سجل الإيميلات الموافق عليها. التفعيل نفسه بيمشي على «طلبات التفعيل» تحت: الموافقة بتضيف الإيميل هنا أوتوماتيك وبتعمل الترخيص. تقدر تضيف إيميل بإيدك كمجرّد تسجيل.</p>
                 <div class="field"><label for="acEmail">إيميل العميل</label><input type="email" id="acEmail" placeholder="customer@gmail.com" autocomplete="off"></div>
                 <button class="btn" id="acAddBtn" type="button">إضافة الإيميل</button>
                 <div class="table-wrap" style="margin-top:16px"><table class="table">
@@ -209,7 +209,7 @@
             </div>
             <div class="card">
                 <h2>طلبات التفعيل <span class="pill warn" id="reqCount">0</span></h2>
-                <p class="hint">أي عميل مش في القايمة بيبعت طلب هنا لما يحاول يفعّل مدونته. الموافقة بتضيف إيميله في القايمة على طول، وبعدها هو يضغط «تحقق تاني».</p>
+                <p class="hint">كل تفعيل بيعدي من هنا: العميل بيلصق لينك مدونته وبيبعت طلب، والموافقة بتعمل الترخيص على طول (مدونة + إيميل + ربط الحساب) وتحوّل الطلب لـ موافق عليه. بعدها العميل يضغط «تحقق تاني» ويلاقي مدونته في تراخيصه.</p>
                 <div class="table-wrap"><table class="table">
                     <thead><tr><th>الإيميل</th><th>المدونة</th><th>الوقت</th><th>الحالة</th><th></th></tr></thead>
                     <tbody id="reqTable"><tr><td colspan="5" class="muted">جاري التحميل...</td></tr></tbody>
@@ -241,7 +241,7 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
 import {
     getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-    query, orderBy, limit, writeBatch, serverTimestamp, Timestamp
+    query, where, orderBy, limit, writeBatch, serverTimestamp, Timestamp
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 
 (function () {
@@ -308,12 +308,18 @@ import {
     }
 
     function wrapQuery(name, opts) {
+        opts = opts || {};
         return {
-            orderBy: function (field, dir) { return wrapQuery(name, { order: field, dir: dir || 'asc' }); },
-            limit: function (n) { return wrapQuery(name, { order: opts.order, dir: opts.dir, max: n }); },
+            where: function (field, op, val) {
+                var ws = (opts.wheres || []).concat([{ f: field, op: op, v: val }]);
+                return wrapQuery(name, { wheres: ws, order: opts.order, dir: opts.dir, max: opts.max });
+            },
+            orderBy: function (field, dir) { return wrapQuery(name, { wheres: opts.wheres, order: field, dir: dir || 'asc', max: opts.max }); },
+            limit: function (n) { return wrapQuery(name, { wheres: opts.wheres, order: opts.order, dir: opts.dir, max: n }); },
             get: function () {
                 var base = collection(fsdb, name);
                 var parts = [];
+                (opts.wheres || []).forEach(function (w) { parts.push(where(w.f, w.op, w.v)); });
                 if (opts.order) parts.push(orderBy(opts.order, opts.dir || 'asc'));
                 if (opts.max) parts.push(limit(opts.max));
                 var q = parts.length ? query.apply(null, [base].concat(parts)) : base;
@@ -365,7 +371,7 @@ import {
     var OWNERS = 'customerLicenses';
     var REQUESTS = 'activationRequests';
     // ====== الحالة ======
-    var S = { user: null, token: null, blogRef: null, reqs: [], reqState: 'idle', reqSent: false, reqBlog: '', blogState: 'idle', blogMsg: '', selected: '', licenses: [], licState: 'idle', adminRows: [], allowed: null, allowRows: [], confirmDel: '', confirmLicDel: '', busy: false };
+    var S = { user: null, token: null, blogRef: null, reqs: [], reqState: 'idle', reqSent: false, reqStatus: '', reqBlog: '', myReqs: [], blogState: 'idle', blogMsg: '', selected: '', licenses: [], myLicenses: [], licState: 'idle', adminRows: [], allowRows: [], confirmDel: '', confirmLicDel: '', busy: false };
 
     // ====== عناصر ======
     function $(id) { return document.getElementById(id); }
@@ -512,7 +518,7 @@ import {
     $('password').addEventListener('keydown', function (e) { if (e.key === 'Enter') emailSignIn(); });
     $('togglePw').addEventListener('click', function () { $('pwBox').classList.toggle('hidden'); });
     $('signOutBtn').addEventListener('click', function () {
-        S.token = null; S.licenses = []; S.selected = ''; S.blogRef = null; S.blogState = 'idle'; S.blogMsg = '';
+        S.token = null; clearActMsg(); S.licenses = []; S.myLicenses = []; S.selected = ''; S.blogRef = null; S.blogState = 'idle'; S.blogMsg = ''; S.reqStatus = ''; S.reqSent = false;
         var bi = $('blogInput'); if (bi) bi.value = '';
         var bb = $('blogBox'); if (bb) bb.innerHTML = '';
         signOut(auth);
@@ -521,7 +527,7 @@ import {
     $('blogInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') detectBlog(); });
     $('activateBtn').addEventListener('click', activateSelected);
     $('acAddBtn').addEventListener('click', addAllowed);
-    $('naReload').addEventListener('click', function () { checkAllowed(); });
+    $('naReload').addEventListener('click', function () { loadMyRequests(); loadLicense(); });
     $('licSearch').addEventListener('input', renderAdminRows);
 
     // ====== المدونة: استخراج الرقم من اللينك ======
@@ -582,6 +588,7 @@ import {
     }
 
     function setBlogRef(ref) {
+        clearActMsg();
         S.blogRef = ref || null;
         S.selected = ref && ref.id ? ref.id : '';
         S.licenses = [];
@@ -636,107 +643,58 @@ import {
     // للتشخيص من الكونسول بس: window.__webeBlog.parse('...') / .resolve('...')
     window.__webeBlog = { parse: parseBlogRef, resolve: resolveBlogId };
 
+    // كل تفعيل بيعدي على الأدمن: الزرار بيبعت طلب، ومفيش أي كتابة ترخيص من ناحية العميل.
     function activateSelected() {
         var blog = S.blogRef;
         if (!blog || !blog.id) { say('الصق لينك المدونة ودوس «تحقق من المدونة» الأول', 'bad'); return; }
         if (!S.user) { say('سجّل دخول الأول', 'bad'); return; }
-        // أي حالة مش مؤكدة (false / 'unknown' / null) بتروح مسار الطلب مش مسار التفعيل:
-        // التفعيل بيترفض من القواعد لو الإيميل مش في القايمة، فالطلب هو الطريق الصح.
-        if (!isAdmin(S.user) && S.allowed !== true) { sendActivationRequest(blog); return; }
-        quiet();
-        var btn = $('activateBtn');
-        btn.disabled = true;
-        btn.textContent = 'جاري التفعيل...';
-        var blogId = blog.id;
-        var ref = db.collection(LICENSES).doc(blogId);
-        var ownerRef = db.collection(OWNERS).doc(S.user.uid);
-        var me = S.user;
-        var wroteLic = false;
-        ref.get().then(function (snap) {
-            if (snap.exists) {
-                throw { msg: 'المدونة دي عليها ترخيص بالفعل. لو دي مدونتك ولسه مش شغالة، كلّم الدعم.' };
-            }
-            return ownerRef.get();
-        }).then(function (snap) {
-            if (snap.exists) {
-                var d = snap.data() || {};
-                if (d.blogId === blogId) throw { msg: 'المدونة دي متفعّلة بالفعل على حسابك.' };
-                if (d.blogId) throw { msg: 'عندك ترخيص دائم على مدونة «' + (d.blogName || d.blogId) + '» بالفعل. الترخيص الواحد لمدونة واحدة — كلّم صاحب الخدمة لو عايز تنقله.' };
-            }
-            return ref.set({
-                blogId: blogId,
-                blogName: blog.name || '',
-                blogUrl: blog.url || '',
-                plan: 'pro',
-                status: 'active',
-                activatedAt: serverTs()
-            });
-        }).then(function () {
-            wroteLic = true;
-            return ownerRef.set({
-                blogId: blogId,
-                blogName: blog.name || '',
-                email: me.email || '',
-                createdAt: serverTs()
-            });
-        }).then(function () {
-            return db.collection(CONTACTS).doc(blogId).set({
-                email: me.email || '',
-                owner: me.uid
-            });
-        }).then(function () {
-            say('تم تفعيل المدونة. الترخيص دائم، وكل التحديثات الجاية مجانية.', 'ok');
-            loadLicense();
-            if (isAdmin(me)) loadAdmin();
+        sendActivationRequest(blog);
+    }
+
+    // ====== تراخيص العميل ======
+    // مستند لكل (حساب + مدونة) في customerLicenses، فالحساب الواحد يقدر يشيل أكتر من ترخيص.
+    function pairId(uid, blogId) { return String(uid) + '_' + String(blogId); }
+
+    function msOf(ts) {
+        if (!ts) return 0;
+        if (typeof ts.toMillis === 'function') return ts.toMillis();
+        if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+        return 0;
+    }
+
+    function loadLicense() {
+        if (!S.user) return Promise.resolve();
+        S.licState = 'loading';
+        renderLicense();
+        // بنجيب تراخيص الحساب من licenseContacts (owner = uid) — كده التراخيص القديمة كمان بتظهر.
+        return db.collection(CONTACTS).where('owner', '==', S.user.uid).limit(50).get().then(function (snap) {
+            var marks = [];
+            snap.forEach(function (d) { marks.push(Object.assign({ id: d.id }, d.data())); });
+            return Promise.all(marks.map(function (m) {
+                var bid = String(m.blogId || m.id || '');
+                return db.collection(LICENSES).doc(bid).get().then(function (sn) {
+                    if (!sn.exists) return { blogId: bid, blogName: '', missing: true };
+                    var l = sn.data() || {};
+                    return { blogId: bid, blogName: l.blogName, status: l.status, plan: l.plan, activatedAt: l.activatedAt };
+                }).catch(function () { return { blogId: bid, blogName: '', missing: true }; });
+            }));
+        }).then(function (rows) {
+            rows.sort(function (a, b) { return msOf(b.activatedAt) - msOf(a.activatedAt); });
+            S.myLicenses = rows;
+            S.licState = 'ready';
+            renderLicense();
         }).catch(function (err) {
-            if (wroteLic) {
-                say('اتعمل الترخيص للمدونة، بس تسجيل بيانات الحساب محتاج مراجعة. كلّم صاحب الخدمة.', 'warn');
-                loadLicense();
-                return;
-            }
-            if (err && err.code === 'permission-denied') {
-                // التفعيل اترفض من القواعد: بنحوّل تلقائي لطلب مراجعة بدل الطريق المسدود.
-                if (isAdmin(S.user)) {
-                    say('الصلاحيات رفضت التفعيل: ' + errText(err) + '. اتأكد إن القواعد الجديدة منشورة على قاعدة webbloog.', 'bad');
-                    setActMsg('الصلاحيات رفضت التفعيل (' + errText(err) + ').', 'bad');
-                    return;
-                }
-                S.allowed = false;
-                renderAccess();
-                setActMsg('الصلاحيات رفضت التفعيل المباشر (' + errText(err) + '). بنبعت طلب مراجعة بدله...', 'warn');
-                setTimeout(function () { sendActivationRequest(blog); }, 0);
-                return;
-            }
-            var emsg = (err && err.msg) || ('تعذر التفعيل (' + errText(err) + ')');
-            say(emsg, 'bad');
-            setActMsg(emsg, 'bad');
-        }).finally(function () {
-            btn.textContent = 'فعّل المدونة دي';
-            renderBlogBox();
+            S.licState = 'error';
+            S.licError = 'تعذر قراءة تراخيصك (' + errText(err) + ').';
+            renderLicense();
         });
     }
 
-    // ====== الترخيص ======
-    function loadLicense() {
-        if (!S.user) return;
-        if (S.selected) {
-            db.collection(LICENSES).doc(S.selected).get().then(function (snap) {
-                S.licenses = snap.exists ? [Object.assign({ id: snap.id }, snap.data())] : [];
-                S.licState = 'ready';
-                renderLicense();
-            }).catch(function (err) {
-                S.licState = 'error';
-                S.licError = (err && err.code === 'permission-denied'
-                    ? 'مش مسموح نقرا ترخيص المدونة دي'
-                    : 'تعذر قراءة حالة الترخيص') + ' (' + errText(err) + ').';
-                renderLicense();
-            });
-        } else {
-            S.licenses = []; S.licState = 'ready'; renderLicense();
-        }
-    }
-
     function licenseRow(l) {
+        if (l.missing) {
+            return '<div class="kv"><span>المدونة</span><b>' + esc(l.blogName || l.blogId) + '</b></div>' +
+                '<div class="kv"><span>الحالة</span><b><span class="pill bad">مش موجودة</span></b></div>';
+        }
         var active = l.status === 'active';
         var pill = active ? '<span class="pill ok">سارية</span>' : '<span class="pill bad">موقوفة</span>';
         return '<div class="kv"><span>المدونة</span><b>' + esc(l.blogName || l.blogId) + '</b></div>' +
@@ -747,56 +705,25 @@ import {
 
     function renderLicense() {
         var box = $('licenseBox');
+        if (!box) return;
         if (!S.user) { box.innerHTML = ''; return; }
-        if (S.licState === 'error') { box.innerHTML = '<p class="muted" style="color:#c62828">' + esc(S.licError || 'خطأ') + '</p>'; return; }
-        if (!S.selected) { box.innerHTML = '<p class="muted">الصق لينك مدونتك فوق واضغط «تحقق من المدونة» عشان تشوف حالة ترخيصها.</p>'; return; }
-        if (S.licState === 'loading') { box.innerHTML = '<p class="muted"><span class="spin"></span> بنشوف حالة الترخيص...</p>'; return; }
-        if (!S.licenses.length) {
-            box.innerHTML = '<p class="muted">المدونة دي مش متفعلة. فعّلها عشان القالب يشتغل.</p>';
-            var b = $('act2');
-            if (b) b.addEventListener('click', activateSelected);
-            return;
+        var rows = S.myLicenses || [];
+        var html = '';
+        if (S.licState === 'error') html += '<p class="muted" style="color:#c62828">' + esc(S.licError || 'خطأ') + '</p>';
+        else if (S.licState === 'loading' && !rows.length) html += '<p class="muted"><span class="spin"></span> بنقرا تراخيصك...</p>';
+        if (rows.length) html += rows.map(licenseRow).join('<hr class="sep">');
+        else if (S.licState === 'ready') html += '<p class="muted">مفيش تراخيص على حسابك لسه. اطلب تفعيل مدونتك من فوق، وأول ما تتم الموافقة هتلاقيها هنا.</p>';
+        if (S.selected) {
+            var sel = rows.filter(function (r) { return String(r.blogId) === String(S.selected); })[0];
+            html += '<p class="muted" style="margin-top:12px">' + (sel
+                ? 'المدونة دي موجودة في تراخيصك.'
+                : 'المدونة دي مش متفعلة. اطلب تفعيلها عشان القالب يشتغل.') + '</p>';
         }
-        box.innerHTML = licenseRow(S.licenses[0]);
+        box.innerHTML = html;
     }
 
     // ====== قايمة العملاء المصرح لهم ======
     function emailKey() { return String((S.user && S.user.email) || '').trim().toLowerCase(); }
-
-    function checkAllowed() {
-        if (!S.user) return Promise.resolve();
-        S.allowed = null;
-        renderAccess();
-        var key = emailKey();
-        if (!key) { S.allowed = false; renderAccess(); return Promise.resolve(); }
-        return db.collection(ALLOWED).doc(key).get().then(function (snap) {
-            if (snap.exists) {
-                var d = snap.data() || {};
-                S.allowed = d.active === false ? false : true;
-            } else {
-                S.allowed = false;
-                loadMyRequest();
-            }
-            renderAccess();
-        }).catch(function (err) {
-            // القواعد الجديدة لسه متنشرتش؟ منقفلش العميل بالغلط، وبنوري كود الخطأ الحقيقي.
-            S.allowed = 'unknown';
-            S.allowCode = (err && err.code) || 'unknown';
-            setActMsg('مش قادرين نقرا قايمة العملاء (' + S.allowCode + '). لو إيميلك مش فيها، الزرار هيبعت طلب مراجعة.', 'warn');
-            renderAccess();
-        });
-    }
-
-    function renderAccess() {
-        if (!S.user) return;
-        var admin = isAdmin(S.user);
-        var state = admin || S.allowed === true || S.allowed === 'unknown' ? 'ok' : (S.allowed === false ? 'no' : 'wait');
-        $('blogsCard').classList.toggle('hidden', state !== 'ok' && state !== 'no');
-        $('licCard').classList.toggle('hidden', state !== 'ok' && state !== 'no');
-        $('notAllowed').classList.toggle('hidden', state !== 'no');
-        $('naEmail').textContent = emailKey();
-        renderNotAllowed();
-    }
 
     function loadAllowed() {
         if (!isAdmin(S.user)) return;
@@ -965,6 +892,8 @@ import {
             .catch(function (err) { say('تعذر التعديل: ' + errText(err), 'bad'); });
     }
 
+    // الحذف بيمسح ترخيص المدونة دي بس: الترخيص + الإيميل + ربط الحساب + طلبها،
+    // وباقي تراخيص نفس الحساب بتفضل زي ما هي.
     function deleteLicense(d) {
         if (S.confirmLicDel !== d.id) {
             S.confirmLicDel = d.id;
@@ -973,44 +902,63 @@ import {
             return;
         }
         S.confirmLicDel = '';
-        var batch = db.batch();
-        batch.del(db.collection(LICENSES).doc(d.id));
-        batch.del(db.collection(CONTACTS).doc(d.id));
-        db.collection(OWNERS).limit(500).get().then(function (snap) {
-            snap.forEach(function (m) {
-                var v = m.data() || {};
-                if (v.blogId === d.id) batch.del(db.collection(OWNERS).doc(m.id));
-            });
-            return batch.commit();
+        var blogId = d.id;
+        Promise.all([
+            db.collection(CONTACTS).doc(blogId).get().catch(function () { return null; }),
+            db.collection(OWNERS).where('blogId', '==', blogId).limit(10).get().catch(function () { return null; })
+        ]).then(function (res) {
+            var c = res[0];
+            var own = res[1];
+            var uid = c && c.exists ? String((c.data() || {}).owner || '') : '';
+            var marks = [];
+            if (own && own.forEach) own.forEach(function (m) { marks.push(m.id); });
+            var b = db.batch();
+            b.del(db.collection(LICENSES).doc(blogId));
+            b.del(db.collection(CONTACTS).doc(blogId));
+            marks.forEach(function (id) { b.del(db.collection(OWNERS).doc(id)); });
+            if (uid) b.del(db.collection(REQUESTS).doc(pairId(uid, blogId)));
+            return b.commit();
         }).then(function () {
-            say('اتحذف ترخيص ' + (d.blogName || d.id) + ' — العميل يقدر يفعّل مدونة تانية.', 'ok');
+            say('اتحذف ترخيص المدونة دي بس. باقي تراخيص الحساب زي ما هي، والعميل يقدر يبعت طلب جديد لها.', 'ok');
             loadAdmin();
         }).catch(function (err) { say('تعذر الحذف: ' + errText(err), 'bad'); });
     }
 
     // ====== طلبات التفعيل ======
-    function loadMyRequest() {
+    function loadMyRequests() {
         if (!S.user) return Promise.resolve();
-        return db.collection(REQUESTS).doc(S.user.uid).get().then(function (snap) {
-            if (snap.exists) {
-                var d = snap.data() || {};
-                S.reqSent = d.status === 'pending' || d.status === 'approved';
-                S.reqBlog = d.blogName || d.blogId || '';
-            } else {
-                S.reqSent = false; S.reqBlog = '';
-            }
+        return db.collection(REQUESTS).where('uid', '==', S.user.uid).limit(20).get().then(function (snap) {
+            var rows = [];
+            snap.forEach(function (d) { rows.push(Object.assign({ id: d.id }, d.data())); });
+            rows.sort(function (a, b) { return msOf(b.createdAt) - msOf(a.createdAt); });
+            S.myReqs = rows;
+            var pending = rows.filter(function (r) { return r.status === 'pending'; })[0];
+            var pick = pending || rows[0] || null;
+            S.reqStatus = pick ? String(pick.status || '') : '';
+            S.reqSent = !!pick && (pick.status === 'pending' || pick.status === 'approved');
+            S.reqBlog = pick ? (pick.blogName || pick.blogId || '') : '';
             renderNotAllowed();
         }).catch(function () {});
     }
 
     function renderNotAllowed() {
+        var card = $('notAllowed');
         var t = $('naText');
-        if (!t) return;
-        t.innerHTML = S.reqSent
-            ? 'طلبك اتبعت للمراجعة' + (S.reqBlog ? ' للمدونة <bdi dir="ltr">' + esc(S.reqBlog) + '</bdi>' : '') + '. أول ما يتم الموافقة، اضغط «تحقق تاني» وهتلاقي مدونتك جاهزة للتفعيل.'
-            : 'الإيميل ده مش مضاف في قايمة العملاء المصرح لهم. الصق لينك مدونتك تحت واضغط «فعّل المدونة دي» وهنبعت طلب للمراجعة، أو كلّم صاحب الخدمة.';
+        if (!t || !card) return;
+        var em = $('naEmail');
+        if (em) em.textContent = (S.user && S.user.email) || '';
+        if (!S.reqStatus) { card.classList.add('hidden'); return; }
+        card.classList.remove('hidden');
+        if (S.reqStatus === 'pending') {
+            t.innerHTML = 'طلبك اتبعت للمراجعة' + (S.reqBlog ? ' للمدونة <bdi dir="ltr">' + esc(S.reqBlog) + '</bdi>' : '') + '. أول ما يتم الموافقة، اضغط «تحقق تاني» وهتلاقي مدونتك في تراخيصك.';
+        } else if (S.reqStatus === 'approved') {
+            t.innerHTML = 'اتوافق على تفعيل مدونة <bdi dir="ltr">' + esc(S.reqBlog) + '</bdi>. اضغط «تحقق تاني» عشان تظهر في تراخيصك.';
+        } else {
+            t.innerHTML = 'طلب تفعيل مدونة <bdi dir="ltr">' + esc(S.reqBlog) + '</bdi> اترفض. كلّم صاحب الخدمة لو محتاج تفعيلها.';
+        }
     }
 
+    // العميل بيبعت طلب بس — مفيش كتابة ترخيص من ناحيته خالص.
     function sendActivationRequest(blog) {
         if (!S.user || !blog || !blog.id) return;
         quiet();
@@ -1018,29 +966,39 @@ import {
         var btn = $('activateBtn');
         btn.disabled = true;
         btn.textContent = 'بنسجل الطلب...';
-        var ref = db.collection(REQUESTS).doc(S.user.uid);
-        ref.get().then(function (snap) {
+        var uid = S.user.uid;
+        var blogId = String(blog.id);
+        var reqRef = db.collection(REQUESTS).doc(pairId(uid, blogId));
+        db.collection(LICENSES).doc(blogId).get().then(function (snap) {
             if (snap.exists) {
-                S.reqSent = true; S.reqBlog = blog.name || blog.id;
-                renderNotAllowed();
-                say('طلبك موجود بالفعل ومستني المراجعة. اضغط «تحقق تاني» بعد الموافقة.', 'warn');
-                setActMsg('طلبك موجود بالفعل ومستني المراجعة.', 'warn');
-                return null;
+                var d = snap.data() || {};
+                if (d.status === 'active') throw { msg: 'المدونة دي عليها ترخيص بالفعل. لو دي مدونتك، الترخيص ظاهر في «تراخيصك» تحت.', kind: 'warn' };
             }
-            return ref.set({
+            return reqRef.get();
+        }).then(function (snap) {
+            if (snap && snap.exists) {
+                var r = snap.data() || {};
+                if (r.status === 'pending') throw { msg: 'طلبك موجود بالفعل ومستني المراجعة. اضغط «تحقق تاني» بعد الموافقة.', kind: 'warn' };
+                if (r.status === 'approved') throw { msg: 'طلب المدونة دي اتوافق عليه بالفعل. اضغط «تحقق تاني».', kind: 'warn' };
+                throw { msg: 'طلب المدونة دي اترفض قبل كده. كلّم صاحب الخدمة لو محتاج تفعيلها.', kind: 'warn' };
+            }
+            return reqRef.set({
+                uid: uid,
                 email: S.user.email || '',
-                blogId: blog.id,
+                blogId: blogId,
                 blogName: blog.name || '',
                 blogUrl: blog.url || '',
                 status: 'pending',
                 createdAt: serverTs()
-            }).then(function () {
-                S.reqSent = true; S.reqBlog = blog.name || blog.id;
-                renderNotAllowed();
-                say('طلبك اتبعت للمراجعة. أول ما يتم الموافقة، اضغط «تحقق تاني».', 'ok');
-                setActMsg('طلبك اتبعت للمراجعة. أول ما يتم الموافقة، اضغط «تحقق تاني».', 'ok');
             });
+        }).then(function () {
+            S.reqStatus = 'pending'; S.reqSent = true; S.reqBlog = blog.name || blog.id;
+            renderNotAllowed();
+            say('طلبك اتبعت للمراجعة. أول ما يتم الموافقة، اضغط «تحقق تاني».', 'ok');
+            setActMsg('طلبك اتبعت للمراجعة. أول ما يتم الموافقة، اضغط «تحقق تاني».', 'ok');
+            loadMyRequests();
         }).catch(function (err) {
+            if (err && err.msg) { say(err.msg, err.kind || 'bad'); setActMsg(err.msg, err.kind || 'bad'); return; }
             var msg = 'تعذر إرسال الطلب (' + errText(err) + ')';
             if (err && err.code === 'permission-denied') msg += ' — القواعد رفضت الكتابة في activationRequests.';
             say(msg, 'bad');
@@ -1098,17 +1056,45 @@ import {
         });
     }
 
+    // الموافقة هي اللي بتعمل الترخيص: مدونة + إيميل + ربط الحساب + حالة الطلب.
     function approveRequest(r) {
         var email = String(r.email || '').trim().toLowerCase();
-        if (!email) { say('الطلب مالوش إيميل، مينفعش يتوافق عليه.', 'bad'); return; }
-        db.collection(ALLOWED).doc(email).set({ email: email, active: true, addedAt: serverTs() })
-            .then(function () { return db.collection(REQUESTS).doc(r.id).update({ status: 'approved' }); })
-            .then(function () {
-                say('اتوافق على ' + email + ' — يقدر يفعّل مدونته دلوقتي.', 'ok');
-                loadAllowed();
-                loadRequests();
-            })
-            .catch(function (err) { say('تعذرت الموافقة: ' + errText(err), 'bad'); });
+        var blogId = String(r.blogId || '');
+        var uid = String(r.uid || '');
+        if (!email || !blogId || !uid) { say('الطلب ناقص بيانات (إيميل/مدونة/حساب)، مينفعش يتوافق عليه.', 'bad'); return; }
+        db.collection(CONTACTS).doc(blogId).get().catch(function () { return null; }).then(function (c) {
+            if (c && c.exists) {
+                var owner = (c.data() || {}).owner;
+                if (owner && String(owner) !== uid) {
+                    throw { msg: 'المدونة دي متفعّلة على حساب تاني. لو عايز تنقلها، احذف ترخيصها الأول وبعدها وافق على الطلب.' };
+                }
+            }
+            var b = db.batch();
+            b.set(db.collection(LICENSES).doc(blogId), {
+                blogId: blogId,
+                blogName: r.blogName || '',
+                blogUrl: r.blogUrl || '',
+                plan: 'pro',
+                status: 'active',
+                activatedAt: serverTs()
+            }, { merge: true });
+            b.set(db.collection(CONTACTS).doc(blogId), { email: email, owner: uid });
+            b.set(db.collection(OWNERS).doc(pairId(uid, blogId)), {
+                uid: uid,
+                blogId: blogId,
+                blogName: r.blogName || '',
+                email: email,
+                createdAt: serverTs()
+            });
+            b.update(db.collection(REQUESTS).doc(r.id), { status: 'approved' });
+            b.set(db.collection(ALLOWED).doc(email), { email: email, active: true, addedAt: serverTs() }, { merge: true });
+            return b.commit();
+        }).then(function () {
+            say('اتوافق على ' + email + ' — مدونة ' + (r.blogName || blogId) + ' اتفعلت.', 'ok');
+            loadAdmin();
+        }).catch(function (err) {
+            say(err && err.msg ? err.msg : ('تعذرت الموافقة: ' + errText(err)), 'bad');
+        });
     }
 
     function rejectRequest(r) {
@@ -1147,16 +1133,17 @@ import {
 
     onAuthStateChanged(auth, function (user) {
         S.user = user;
-        S.allowed = null; S.allowRows = []; S.confirmDel = ''; S.confirmLicDel = '';
+        S.allowRows = []; S.confirmDel = ''; S.confirmLicDel = '';
         if (user) {
             quiet();
+            clearActMsg();
             $('password').value = '';
             render();
             if (user.emailVerified === false) { return; }
             if (isAdmin(user)) { loadAdmin(); }
-            else { checkAllowed(); }
+            else { loadLicense(); loadMyRequests(); }
         } else {
-            S.licenses = []; S.selected = ''; S.licState = 'idle'; S.reqs = []; S.reqSent = false; S.reqBlog = '';
+            S.licenses = []; S.myLicenses = []; S.selected = ''; S.licState = 'idle'; S.reqs = []; S.reqSent = false; S.reqStatus = ''; S.reqBlog = ''; S.myReqs = [];
             render();
         }
     });
